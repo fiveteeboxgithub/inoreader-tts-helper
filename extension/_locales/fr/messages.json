@@ -1,0 +1,236 @@
+{
+  "extName": {
+    "message": "Inoreader TTS Helper"
+  },
+  "extDescription": {
+    "message": "Ajoute l'article complet à la file TTS d'Inoreader, le retire des favoris et passe au suivant. Lit le résumé IA à voix haute."
+  },
+  "cmdQueue": {
+    "message": "Article complet dans la file TTS (retirer des favoris, suivant)"
+  },
+  "cmdPlay": {
+    "message": "Écouter l'article complet maintenant (retirer des favoris)"
+  },
+  "cmdSummary": {
+    "message": "Lire le résumé IA (rappuyer pour arrêter)"
+  },
+  "btnQueue": {
+    "message": "+ File TTS"
+  },
+  "btnQueueTitle": {
+    "message": "Charger le contenu complet, ajouter à la file TTS d'Inoreader, retirer des favoris, article suivant"
+  },
+  "btnPlay": {
+    "message": "▶ Écouter"
+  },
+  "btnPlayTitle": {
+    "message": "Charger le contenu complet et écouter maintenant avec le TTS d'Inoreader, retirer des favoris"
+  },
+  "btnSummary": {
+    "message": "▶ Résumé"
+  },
+  "btnSummaryTitle": {
+    "message": "Lire le résumé IA à voix haute (voix Chrome). Recliquer pour arrêter."
+  },
+  "toastNoArticle": {
+    "message": "Aucun article ouvert trouvé."
+  },
+  "toastBusy": {
+    "message": "Action déjà en cours…"
+  },
+  "toastLoadingFull": {
+    "message": "Chargement du contenu complet…"
+  },
+  "toastFullNotConfirmed": {
+    "message": "Contenu complet non confirmé (peut-être déjà chargé, ou indisponible)."
+  },
+  "toastQueueNotFound": {
+    "message": "Bouton « Ajouter à la file » introuvable. Ouvre le popup de l'extension → Diagnostic et envoie le résultat."
+  },
+  "toastListenNotFound": {
+    "message": "Bouton « Écouter » introuvable. Ouvre le popup de l'extension → Diagnostic et envoie le résultat."
+  },
+  "toastQueued": {
+    "message": "Ajouté à la file TTS"
+  },
+  "toastAlreadyQueued": {
+    "message": "Déjà dans la file TTS"
+  },
+  "toastPlaying": {
+    "message": "Lecture lancée"
+  },
+  "toastUnstarred": {
+    "message": "retiré des favoris"
+  },
+  "toastStarUnknown": {
+    "message": "État favori inconnu : laissé tel quel."
+  },
+  "toastUnstarFailed": {
+    "message": "Retrait des favoris non confirmé."
+  },
+  "toastNext": {
+    "message": "article suivant"
+  },
+  "toastFocusInput": {
+    "message": "Sors d'abord du champ de saisie."
+  },
+  "toastNoSummary": {
+    "message": "Aucun résumé IA trouvé dans cet article."
+  },
+  "toastSpeaking": {
+    "message": "Lecture du résumé…"
+  },
+  "toastStopped": {
+    "message": "Lecture arrêtée"
+  },
+  "toastTtsError": {
+    "message": "La synthèse vocale de Chrome a échoué."
+  },
+  "popupQueue": {
+    "message": "Article complet → file TTS"
+  },
+  "popupPlay": {
+    "message": "Écouter maintenant"
+  },
+  "popupSummary": {
+    "message": "Lire le résumé IA"
+  },
+  "popupDiagnose": {
+    "message": "Diagnostic"
+  },
+  "popupDiagHint": {
+    "message": "Liste les boutons de la page (libellés, classes), pas le texte de l'article. Jette un œil avant de le partager."
+  },
+  "popupCopy": {
+    "message": "Copier"
+  },
+  "popupCopied": {
+    "message": "Copié"
+  },
+  "popupShortcuts": {
+    "message": "Raccourcis clavier"
+  },
+  "popupOptions": {
+    "message": "Options"
+  },
+  "popupNotInoreader": {
+    "message": "Ouvre d'abord un onglet Inoreader."
+  },
+  "popupError": {
+    "message": "La page n'a pas répondu. Recharge l'onglet Inoreader."
+  },
+  "optBehavior": {
+    "message": "Comportement"
+  },
+  "optLoadFull": {
+    "message": "Charger le contenu complet avant d'ajouter ou d'écouter"
+  },
+  "optUnstar": {
+    "message": "Retirer l'article des favoris s'il y est"
+  },
+  "optNextQueue": {
+    "message": "Passer à l'article suivant après l'ajout à la file"
+  },
+  "optNextPlay": {
+    "message": "Passer à l'article suivant après « Écouter maintenant » (peut couper la lecture)"
+  },
+  "optTimeout": {
+    "message": "Attente max du contenu complet (ms)"
+  },
+  "optButtons": {
+    "message": "Boutons sur la page"
+  },
+  "optButtonMode": {
+    "message": "Où afficher les boutons"
+  },
+  "optModeAuto": {
+    "message": "Automatique (dans l'article, sinon flottants)"
+  },
+  "optModeInline": {
+    "message": "Dans la barre de l'article uniquement"
+  },
+  "optModeFloating": {
+    "message": "Flottants, en bas à droite"
+  },
+  "optModeNone": {
+    "message": "Masqués (raccourcis seulement)"
+  },
+  "optShortcutsHelp": {
+    "message": "Modifier les raccourcis clavier ici :"
+  },
+  "optKeys": {
+    "message": "Touches Inoreader (secours)"
+  },
+  "optKeysHelp": {
+    "message": "Utilisées quand le bouton correspondant est introuvable. Appuie sur H dans Inoreader pour voir ses raccourcis. Vide = désactivé."
+  },
+  "optKeyFull": {
+    "message": "Charger le contenu complet"
+  },
+  "optKeyNext": {
+    "message": "Article suivant"
+  },
+  "optKeyStar": {
+    "message": "Ajouter / retirer des favoris"
+  },
+  "optSummaryVoice": {
+    "message": "Voix du résumé IA"
+  },
+  "optVoice": {
+    "message": "Voix"
+  },
+  "optVoiceDefault": {
+    "message": "Automatique (langue de la page)"
+  },
+  "optRate": {
+    "message": "Vitesse"
+  },
+  "optTest": {
+    "message": "Tester la voix"
+  },
+  "optTestSentence": {
+    "message": "Voici comment le résumé IA sera lu."
+  },
+  "optAdvanced": {
+    "message": "Avancé : sélecteurs CSS"
+  },
+  "optAdvancedHelp": {
+    "message": "Laisser vide pour la détection automatique. À remplir seulement si un bouton n'est pas trouvé (voir le diagnostic du popup)."
+  },
+  "optSelArticle": {
+    "message": "Article courant"
+  },
+  "optSelFull": {
+    "message": "Bouton « Charger le contenu complet »"
+  },
+  "optSelListen": {
+    "message": "Bouton « Écouter »"
+  },
+  "optSelQueue": {
+    "message": "Bouton « Ajouter à la file »"
+  },
+  "optSelStar": {
+    "message": "Bouton favori"
+  },
+  "optSelNext": {
+    "message": "Bouton « Article suivant »"
+  },
+  "optSelSummary": {
+    "message": "Encadré du résumé IA"
+  },
+  "optUiLang": {
+    "message": "Langue de l'extension"
+  },
+  "optUiLangAuto": {
+    "message": "Comme Chrome"
+  },
+  "optSave": {
+    "message": "Enregistrer"
+  },
+  "optReset": {
+    "message": "Réinitialiser"
+  },
+  "optSaved": {
+    "message": "Enregistré"
+  }
+}

@@ -1,0 +1,6 @@
+node_modules/
+*.zip
+tests/diag*.txt
+tests/*.png
+tests/profile-*
+.DS_Store

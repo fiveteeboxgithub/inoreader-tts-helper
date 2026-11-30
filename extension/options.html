@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Inoreader TTS Helper</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { max-width: 720px; margin: 24px auto; padding: 0 16px; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    h1 { font-size: 20px; }
+    h2 { font-size: 15px; margin-top: 28px; border-bottom: 1px solid #8884; padding-bottom: 4px; }
+    label { display: block; margin: 8px 0; }
+    label.row { display: grid; grid-template-columns: 260px 1fr; gap: 12px; align-items: center; }
+    input[type=text], input[type=number], select { width: 100%; box-sizing: border-box; padding: 5px 7px; font: inherit; }
+    input.key { width: 70px; }
+    .help { font-size: 12px; opacity: 0.75; margin: 4px 0 8px; }
+    .bar { position: sticky; bottom: 0; padding: 12px 0; display: flex; gap: 8px; align-items: center; background: Canvas; }
+    button { padding: 7px 14px; font: inherit; cursor: pointer; }
+    #status { color: #188038; }
+    a { cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1 data-i18n="extName"></h1>
+
+  <label class="row"><span data-i18n="optUiLang"></span>
+    <select id="uiLang">
+      <option value="auto" data-i18n="optUiLangAuto"></option>
+      <option value="fr">Français</option>
+      <option value="en">English</option>
+    </select>
+  </label>
+
+  <h2 data-i18n="optBehavior"></h2>
+  <label><input type="checkbox" id="loadFullContent"> <span data-i18n="optLoadFull"></span></label>
+  <label><input type="checkbox" id="unstar"> <span data-i18n="optUnstar"></span></label>
+  <label><input type="checkbox" id="nextAfterQueue"> <span data-i18n="optNextQueue"></span></label>
+  <label><input type="checkbox" id="nextAfterPlay"> <span data-i18n="optNextPlay"></span></label>
+  <label class="row"><span data-i18n="optTimeout"></span><input type="number" id="fullContentTimeoutMs" min="1000" max="60000" step="500"></label>
+
+  <h2 data-i18n="optButtons"></h2>
+  <label class="row"><span data-i18n="optButtonMode"></span>
+    <select id="buttonMode">
+      <option value="auto" data-i18n="optModeAuto"></option>
+      <option value="inline" data-i18n="optModeInline"></option>
+      <option value="floating" data-i18n="optModeFloating"></option>
+      <option value="none" data-i18n="optModeNone"></option>
+    </select>
+  </label>
+  <p class="help"><span data-i18n="optShortcutsHelp"></span> <a id="shortcuts">chrome://extensions/shortcuts</a></p>
+
+  <h2 data-i18n="optKeys"></h2>
+  <p class="help" data-i18n="optKeysHelp"></p>
+  <label class="row"><span data-i18n="optKeyFull"></span><input type="text" class="key" id="keyFullContent" maxlength="12"></label>
+  <label class="row"><span data-i18n="optKeyNext"></span><input type="text" class="key" id="keyNext" maxlength="12"></label>
+  <label class="row"><span data-i18n="optKeyStar"></span><input type="text" class="key" id="keyStar" maxlength="12"></label>
+
+  <h2 data-i18n="optSummaryVoice"></h2>
+  <label class="row"><span data-i18n="optVoice"></span><select id="ttsVoice"></select></label>
+  <label class="row"><span data-i18n="optRate"></span><input type="number" id="ttsRate" min="0.5" max="3" step="0.1"></label>
+  <button id="test" type="button" data-i18n="optTest"></button>
+
+  <h2 data-i18n="optAdvanced"></h2>
+  <p class="help" data-i18n="optAdvancedHelp"></p>
+  <label class="row"><span data-i18n="optSelArticle"></span><input type="text" id="selArticle"></label>
+  <label class="row"><span data-i18n="optSelFull"></span><input type="text" id="selFullContent"></label>
+  <label class="row"><span data-i18n="optSelListen"></span><input type="text" id="selListen"></label>
+  <label class="row"><span data-i18n="optSelQueue"></span><input type="text" id="selQueue"></label>
+  <label class="row"><span data-i18n="optSelStar"></span><input type="text" id="selStar"></label>
+  <label class="row"><span data-i18n="optSelNext"></span><input type="text" id="selNext"></label>
+  <label class="row"><span data-i18n="optSelSummary"></span><input type="text" id="selSummary"></label>
+
+  <div class="bar">
+    <button id="save" type="button" data-i18n="optSave"></button>
+    <button id="reset" type="button" data-i18n="optReset"></button>
+    <span id="status"></span>
+  </div>
+
+  <script src="shared.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

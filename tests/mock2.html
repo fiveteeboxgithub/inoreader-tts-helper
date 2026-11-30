@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Inoreader mock — magazine + dialog</title>
+<style>.dropdown-menu{position:absolute;top:80px;left:400px;background:#eee;padding:4px;display:none}.dropdown-menu.show{display:block}#article_dialog{margin-left:420px}</style></head>
+<body>
+<div id="main" class="layout sidebar_visible">
+  <div id="reader_pane" style="float:left;width:400px"></div>
+  <div id="dialog_host"></div>
+</div>
+<ul class="dropdown-menu scrollable" id="popup_more_menu"></ul>
+<script>
+  window.__log = [];
+  const articles = [
+    { id: 201, fav: true, full: false, title: 'Un' },
+    { id: 202, fav: false, full: false, title: 'Deux' },
+    { id: 203, fav: true, full: false, title: 'Trois' }
+  ];
+  let current = 0;
+  let dialogOpen = true;
+  const cur = () => articles[current];
+  const SHORT = 'Résumé court du flux. ';
+  const LONG = 'Contenu complet de l\'article. '.repeat(80);
+  const SUMMARY = ['Le projet Spoutnik vise à placer une arme nucléaire en orbite basse autour de la Terre.',
+    'Les services occidentaux suivent ce programme depuis plusieurs années avec inquiétude.',
+    'Un traité de 1967 interdit pourtant les armes de destruction massive dans l\'espace.',
+    'Dernière ligne du résumé : la Russie dément toute intention offensive.'];
+
+  function render() {
+    const pane = document.getElementById('reader_pane');
+    pane.innerHTML = '';
+    articles.forEach((a, i) => {
+      const el = document.createElement('div');
+      el.id = 'article_' + a.id;
+      el.className = 'ar article_subscribed article_magazine p-2 article' + (i === current ? ' article_current' : '');
+      el.setAttribute('data-aid', a.id);
+      el.setAttribute('data-fav', a.fav ? '1' : '0');
+      el.setAttribute('data-mobilized', a.full ? '1' : '0');
+      el.setAttribute('data-mobilizable', '1');
+      el.innerHTML = '<div class="article_magazine_title_content">' + a.title + '</div>' +
+        '<div id="article_read_later_btn_' + a.id + '" class="article_btns"><a class="flex justify-content-center" href="javascript:void(0)" onclick="set_fav(' + a.id + ');event.stopPropagation();">' +
+        '<span class="star_img h4 ' + (a.fav ? 'icon-save_full icon-article_topbar_read_later_full' : 'icon-save_empty icon-article_topbar_read_later_empty') + '" id="read_later_img_' + a.id + '" title="Lire plus tard (Raccourci clavier: F)"></span></a></div>' +
+        '<div id="article_more_btn_' + a.id + '" class="article_btns"><a id="amo_' + a.id + '" class="flex"><span class="h4 icon-more_menu" title="Plus"></span></a></div>';
+      pane.appendChild(el);
+    });
+    const host = document.getElementById('dialog_host');
+    host.innerHTML = '';
+    if (!dialogOpen) return;
+    const a = cur();
+    host.innerHTML = '<div id="article_dialog" class="inno_dialog_content pb-3 scrollable">' +
+      '<a class="btn btn-circle bg-white" title="Article suivant (Raccourci clavier: J)" onclick="go_next()"><span class="icon-move-articles-list"></span></a>' +
+      '<div id="article_full_contents_' + a.id + '" class="article_full_contents">' +
+      '<div class="article_footer"><div class="article_footer_main_buttons">' +
+      '<div class="article_footer_buttons star_img h3 ' + (a.fav ? 'icon-article_topbar_read_later_full icon-yellow" title="Supprimer de A lire plus tard (Raccourci clavier: F)"' : 'icon-article_topbar_read_later" title="Ajouter à A lire plus tard (Raccourci clavier: F)"') + '></div>' +
+      '<div id="mobilize_button_' + a.id + '" class="article_footer_buttons h3 icon-article_topbar_mobilize_full text-primary" title="Charger tout le contenu (Raccourci clavier: W)"></div>' +
+      '<div class="article_footer_buttons h3 position-relative icon-article_topbar_text_to_speech" title="Écouter avec la synthèse vocale" data-article-id="' + a.id + '" data-media-url=""></div>' +
+      '<div class="article_footer_buttons h3 icon-article_topbar_more_menu" id="famo_' + a.id + '"></div>' +
+      '</div></div>' +
+      '<div class="ai_box"><div class="flex"><span class="icon-ai-prompt"></span><span class="fw-bold">My prompt</span>' +
+      '<span class="icon-copy" title="Copier"></span><span class="icon-trash" title="Supprimer"></span></div>' +
+      '<ul>' + SUMMARY.map(l => '<li>' + l + '</li>').join('') + '</ul></div>' +
+      '<div class="article_content">' + (a.full ? LONG : SHORT) + '</div></div></div>';
+  }
+  function set_fav(id) { const a = articles.find(x => x.id === id); a.fav = !a.fav; __log.push('star:' + id + ':' + a.fav); render(); }
+  function go_next() { __log.push('next'); if (current < articles.length - 1) current++; render(); }
+  function mobilize(id) { __log.push('mobilize:' + id); setTimeout(() => { const a = articles.find(x => x.id === id); a.full = !a.full; render(); }, 600); }
+  const menu = document.getElementById('popup_more_menu');
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (t.closest('#article_dialog .star_img')) { set_fav(cur().id); return; }
+    if (t.closest('[id^="mobilize_button_"]')) { mobilize(cur().id); return; }
+    if (t.closest('.icon-article_topbar_text_to_speech')) { __log.push('listen:' + cur().id + ':' + (cur().full ? 'full' : 'short')); return; }
+    if (t.closest('[id^="famo_"]')) {
+      if (menu.classList.contains('show')) { menu.classList.remove('show'); __log.push('menu:close'); return; }
+      __log.push('menu:open');
+      menu.innerHTML = ['Add to playlist with text-to-speech', 'Métadonnées de l\'article', 'Créer une règle'].map((x, i) =>
+        '<li class="dropdown-item item-type-link" data-i="' + i + '"><div class="flex"><span class="h3 dropdown-item-icon"></span><span>' + x + '</span></div></li>').join('');
+      menu.classList.add('show');
+      return;
+    }
+    const li = t.closest('#popup_more_menu li');
+    if (li) { if (li.dataset.i === '0') __log.push('queue:' + cur().id + ':' + (cur().full ? 'full' : 'short')); menu.classList.remove('show'); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.keyCode === 27) { __log.push('escape'); dialogOpen = false; menu.classList.remove('show'); render(); }
+    if (e.keyCode === 87) mobilize(cur().id);
+  });
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+import json, os, sys
+
+root = sys.argv[1]
+
+M = {
+ "extName": ("Inoreader TTS Helper", "Inoreader TTS Helper"),
+ "extDescription": ("Queue the full article in Inoreader's text-to-speech, unstar it and jump to the next one. Reads the AI summary aloud.",
+                    "Ajoute l'article complet à la file TTS d'Inoreader, le retire des favoris et passe au suivant. Lit le résumé IA à voix haute."),
+ "cmdQueue": ("Full article to TTS queue (unstar, next)", "Article complet dans la file TTS (retirer des favoris, suivant)"),
+ "cmdPlay": ("Listen to full article now (unstar)", "Écouter l'article complet maintenant (retirer des favoris)"),
+ "cmdSummary": ("Read AI summary aloud (press again to stop)", "Lire le résumé IA (rappuyer pour arrêter)"),
+
+ "btnQueue": ("+ TTS queue", "+ File TTS"),
+ "btnQueueTitle": ("Load full content, add to Inoreader's TTS queue, unstar, next article", "Charger le contenu complet, ajouter à la file TTS d'Inoreader, retirer des favoris, article suivant"),
+ "btnPlay": ("▶ Listen", "▶ Écouter"),
+ "btnPlayTitle": ("Load full content and listen now with Inoreader's TTS, unstar", "Charger le contenu complet et écouter maintenant avec le TTS d'Inoreader, retirer des favoris"),
+ "btnSummary": ("▶ Summary", "▶ Résumé"),
+ "btnSummaryTitle": ("Read the AI summary aloud (Chrome voice). Click again to stop.", "Lire le résumé IA à voix haute (voix Chrome). Recliquer pour arrêter."),
+
+ "toastNoArticle": ("No open article found.", "Aucun article ouvert trouvé."),
+ "toastBusy": ("Already running…", "Action déjà en cours…"),
+ "toastLoadingFull": ("Loading full content…", "Chargement du contenu complet…"),
+ "toastFullNotConfirmed": ("Full content not confirmed (maybe already loaded, or not available).", "Contenu complet non confirmé (peut-être déjà chargé, ou indisponible)."),
+ "toastQueueNotFound": ("\"Add to queue\" button not found. Open the extension popup → Diagnostic and send the result.", "Bouton « Ajouter à la file » introuvable. Ouvre le popup de l'extension → Diagnostic et envoie le résultat."),
+ "toastListenNotFound": ("\"Listen\" button not found. Open the extension popup → Diagnostic and send the result.", "Bouton « Écouter » introuvable. Ouvre le popup de l'extension → Diagnostic et envoie le résultat."),
+ "toastQueued": ("Added to TTS queue", "Ajouté à la file TTS"),
+ "toastAlreadyQueued": ("Already in the TTS queue", "Déjà dans la file TTS"),
+ "toastPlaying": ("Playback started", "Lecture lancée"),
+ "toastUnstarred": ("unstarred", "retiré des favoris"),
+ "toastStarUnknown": ("Star state unknown: left as is.", "État favori inconnu : laissé tel quel."),
+ "toastUnstarFailed": ("Unstar not confirmed.", "Retrait des favoris non confirmé."),
+ "toastNext": ("next article", "article suivant"),
+ "toastFocusInput": ("Leave the text field first.", "Sors d'abord du champ de saisie."),
+ "toastNoSummary": ("No AI summary found in this article.", "Aucun résumé IA trouvé dans cet article."),
+ "toastSpeaking": ("Reading the summary…", "Lecture du résumé…"),
+ "toastStopped": ("Reading stopped", "Lecture arrêtée"),
+ "toastTtsError": ("Chrome text-to-speech failed.", "La synthèse vocale de Chrome a échoué."),
+
+ "popupQueue": ("Full article → TTS queue", "Article complet → file TTS"),
+ "popupPlay": ("Listen now", "Écouter maintenant"),
+ "popupSummary": ("Read AI summary", "Lire le résumé IA"),
+ "popupDiagnose": ("Diagnostic", "Diagnostic"),
+ "popupDiagHint": ("Lists the page's buttons (labels, classes), not the article text. Have a look before sharing it.",
+                   "Liste les boutons de la page (libellés, classes), pas le texte de l'article. Jette un œil avant de le partager."),
+ "popupCopy": ("Copy", "Copier"),
+ "popupCopied": ("Copied", "Copié"),
+ "popupShortcuts": ("Keyboard shortcuts", "Raccourcis clavier"),
+ "popupOptions": ("Options", "Options"),
+ "popupNotInoreader": ("Open an Inoreader tab first.", "Ouvre d'abord un onglet Inoreader."),
+ "popupError": ("The page did not answer. Reload the Inoreader tab.", "La page n'a pas répondu. Recharge l'onglet Inoreader."),
+
+ "optBehavior": ("Behaviour", "Comportement"),
+ "optLoadFull": ("Load the full content before queuing or listening", "Charger le contenu complet avant d'ajouter ou d'écouter"),
+ "optUnstar": ("Remove the star if the article is starred", "Retirer l'article des favoris s'il y est"),
+ "optNextQueue": ("Go to the next article after adding to the queue", "Passer à l'article suivant après l'ajout à la file"),
+ "optNextPlay": ("Go to the next article after \"Listen now\" (may stop playback)", "Passer à l'article suivant après « Écouter maintenant » (peut couper la lecture)"),
+ "optTimeout": ("Max wait for full content (ms)", "Attente max du contenu complet (ms)"),
+ "optButtons": ("Buttons on the page", "Boutons sur la page"),
+ "optButtonMode": ("Where to show the buttons", "Où afficher les boutons"),
+ "optModeAuto": ("Automatic (in the article, else floating)", "Automatique (dans l'article, sinon flottants)"),
+ "optModeInline": ("In the article toolbar only", "Dans la barre de l'article uniquement"),
+ "optModeFloating": ("Floating, bottom right", "Flottants, en bas à droite"),
+ "optModeNone": ("Hidden (shortcuts only)", "Masqués (raccourcis seulement)"),
+ "optShortcutsHelp": ("Change the keyboard shortcuts here:", "Modifier les raccourcis clavier ici :"),
+ "optKeys": ("Inoreader keys (fallback)", "Touches Inoreader (secours)"),
+ "optKeysHelp": ("Used when the matching button is not found. Press H in Inoreader to check its shortcuts. Leave empty to disable.",
+                 "Utilisées quand le bouton correspondant est introuvable. Appuie sur H dans Inoreader pour voir ses raccourcis. Vide = désactivé."),
+ "optKeyFull": ("Load full content", "Charger le contenu complet"),
+ "optKeyNext": ("Next article", "Article suivant"),
+ "optKeyStar": ("Star / unstar", "Ajouter / retirer des favoris"),
+ "optSummaryVoice": ("Voice for the AI summary", "Voix du résumé IA"),
+ "optVoice": ("Voice", "Voix"),
+ "optVoiceDefault": ("Automatic (page language)", "Automatique (langue de la page)"),
+ "optRate": ("Speed", "Vitesse"),
+ "optTest": ("Test the voice", "Tester la voix"),
+ "optTestSentence": ("This is how the AI summary will sound.", "Voici comment le résumé IA sera lu."),
+ "optAdvanced": ("Advanced: CSS selectors", "Avancé : sélecteurs CSS"),
+ "optAdvancedHelp": ("Leave empty for automatic detection. Fill in only if a button is not found (see the popup diagnostic).",
+                     "Laisser vide pour la détection automatique. À remplir seulement si un bouton n'est pas trouvé (voir le diagnostic du popup)."),
+ "optSelArticle": ("Current article", "Article courant"),
+ "optSelFull": ("\"Load full content\" button", "Bouton « Charger le contenu complet »"),
+ "optSelListen": ("\"Listen\" button", "Bouton « Écouter »"),
+ "optSelQueue": ("\"Add to queue\" button", "Bouton « Ajouter à la file »"),
+ "optSelStar": ("Star button", "Bouton favori"),
+ "optSelNext": ("\"Next article\" button", "Bouton « Article suivant »"),
+ "optSelSummary": ("AI summary box", "Encadré du résumé IA"),
+ "optUiLang": ("Extension language", "Langue de l'extension"),
+ "optUiLangAuto": ("Same as Chrome", "Comme Chrome"),
+ "optSave": ("Save", "Enregistrer"),
+ "optReset": ("Reset", "Réinitialiser"),
+ "optSaved": ("Saved", "Enregistré"),
+}
+
+for i, lang in enumerate(["en", "fr"]):
+    d = os.path.join(root, "_locales", lang)
+    os.makedirs(d, exist_ok=True)
+    data = {k: {"message": v[i]} for k, v in M.items()}
+    with open(os.path.join(d, "messages.json"), "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+print(len(M), "keys")

@@ -1,0 +1,236 @@
+{
+  "extName": {
+    "message": "Inoreader TTS Helper"
+  },
+  "extDescription": {
+    "message": "Queue the full article in Inoreader's text-to-speech, unstar it and jump to the next one. Reads the AI summary aloud."
+  },
+  "cmdQueue": {
+    "message": "Full article to TTS queue (unstar, next)"
+  },
+  "cmdPlay": {
+    "message": "Listen to full article now (unstar)"
+  },
+  "cmdSummary": {
+    "message": "Read AI summary aloud (press again to stop)"
+  },
+  "btnQueue": {
+    "message": "+ TTS queue"
+  },
+  "btnQueueTitle": {
+    "message": "Load full content, add to Inoreader's TTS queue, unstar, next article"
+  },
+  "btnPlay": {
+    "message": "▶ Listen"
+  },
+  "btnPlayTitle": {
+    "message": "Load full content and listen now with Inoreader's TTS, unstar"
+  },
+  "btnSummary": {
+    "message": "▶ Summary"
+  },
+  "btnSummaryTitle": {
+    "message": "Read the AI summary aloud (Chrome voice). Click again to stop."
+  },
+  "toastNoArticle": {
+    "message": "No open article found."
+  },
+  "toastBusy": {
+    "message": "Already running…"
+  },
+  "toastLoadingFull": {
+    "message": "Loading full content…"
+  },
+  "toastFullNotConfirmed": {
+    "message": "Full content not confirmed (maybe already loaded, or not available)."
+  },
+  "toastQueueNotFound": {
+    "message": "\"Add to queue\" button not found. Open the extension popup → Diagnostic and send the result."
+  },
+  "toastListenNotFound": {
+    "message": "\"Listen\" button not found. Open the extension popup → Diagnostic and send the result."
+  },
+  "toastQueued": {
+    "message": "Added to TTS queue"
+  },
+  "toastAlreadyQueued": {
+    "message": "Already in the TTS queue"
+  },
+  "toastPlaying": {
+    "message": "Playback started"
+  },
+  "toastUnstarred": {
+    "message": "unstarred"
+  },
+  "toastStarUnknown": {
+    "message": "Star state unknown: left as is."
+  },
+  "toastUnstarFailed": {
+    "message": "Unstar not confirmed."
+  },
+  "toastNext": {
+    "message": "next article"
+  },
+  "toastFocusInput": {
+    "message": "Leave the text field first."
+  },
+  "toastNoSummary": {
+    "message": "No AI summary found in this article."
+  },
+  "toastSpeaking": {
+    "message": "Reading the summary…"
+  },
+  "toastStopped": {
+    "message": "Reading stopped"
+  },
+  "toastTtsError": {
+    "message": "Chrome text-to-speech failed."
+  },
+  "popupQueue": {
+    "message": "Full article → TTS queue"
+  },
+  "popupPlay": {
+    "message": "Listen now"
+  },
+  "popupSummary": {
+    "message": "Read AI summary"
+  },
+  "popupDiagnose": {
+    "message": "Diagnostic"
+  },
+  "popupDiagHint": {
+    "message": "Lists the page's buttons (labels, classes), not the article text. Have a look before sharing it."
+  },
+  "popupCopy": {
+    "message": "Copy"
+  },
+  "popupCopied": {
+    "message": "Copied"
+  },
+  "popupShortcuts": {
+    "message": "Keyboard shortcuts"
+  },
+  "popupOptions": {
+    "message": "Options"
+  },
+  "popupNotInoreader": {
+    "message": "Open an Inoreader tab first."
+  },
+  "popupError": {
+    "message": "The page did not answer. Reload the Inoreader tab."
+  },
+  "optBehavior": {
+    "message": "Behaviour"
+  },
+  "optLoadFull": {
+    "message": "Load the full content before queuing or listening"
+  },
+  "optUnstar": {
+    "message": "Remove the star if the article is starred"
+  },
+  "optNextQueue": {
+    "message": "Go to the next article after adding to the queue"
+  },
+  "optNextPlay": {
+    "message": "Go to the next article after \"Listen now\" (may stop playback)"
+  },
+  "optTimeout": {
+    "message": "Max wait for full content (ms)"
+  },
+  "optButtons": {
+    "message": "Buttons on the page"
+  },
+  "optButtonMode": {
+    "message": "Where to show the buttons"
+  },
+  "optModeAuto": {
+    "message": "Automatic (in the article, else floating)"
+  },
+  "optModeInline": {
+    "message": "In the article toolbar only"
+  },
+  "optModeFloating": {
+    "message": "Floating, bottom right"
+  },
+  "optModeNone": {
+    "message": "Hidden (shortcuts only)"
+  },
+  "optShortcutsHelp": {
+    "message": "Change the keyboard shortcuts here:"
+  },
+  "optKeys": {
+    "message": "Inoreader keys (fallback)"
+  },
+  "optKeysHelp": {
+    "message": "Used when the matching button is not found. Press H in Inoreader to check its shortcuts. Leave empty to disable."
+  },
+  "optKeyFull": {
+    "message": "Load full content"
+  },
+  "optKeyNext": {
+    "message": "Next article"
+  },
+  "optKeyStar": {
+    "message": "Star / unstar"
+  },
+  "optSummaryVoice": {
+    "message": "Voice for the AI summary"
+  },
+  "optVoice": {
+    "message": "Voice"
+  },
+  "optVoiceDefault": {
+    "message": "Automatic (page language)"
+  },
+  "optRate": {
+    "message": "Speed"
+  },
+  "optTest": {
+    "message": "Test the voice"
+  },
+  "optTestSentence": {
+    "message": "This is how the AI summary will sound."
+  },
+  "optAdvanced": {
+    "message": "Advanced: CSS selectors"
+  },
+  "optAdvancedHelp": {
+    "message": "Leave empty for automatic detection. Fill in only if a button is not found (see the popup diagnostic)."
+  },
+  "optSelArticle": {
+    "message": "Current article"
+  },
+  "optSelFull": {
+    "message": "\"Load full content\" button"
+  },
+  "optSelListen": {
+    "message": "\"Listen\" button"
+  },
+  "optSelQueue": {
+    "message": "\"Add to queue\" button"
+  },
+  "optSelStar": {
+    "message": "Star button"
+  },
+  "optSelNext": {
+    "message": "\"Next article\" button"
+  },
+  "optSelSummary": {
+    "message": "AI summary box"
+  },
+  "optUiLang": {
+    "message": "Extension language"
+  },
+  "optUiLangAuto": {
+    "message": "Same as Chrome"
+  },
+  "optSave": {
+    "message": "Save"
+  },
+  "optReset": {
+    "message": "Reset"
+  },
+  "optSaved": {
+    "message": "Saved"
+  }
+}

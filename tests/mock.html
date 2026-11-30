@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Inoreader mock (real DOM shape)</title>
+<style>.dropdown-menu{position:absolute;top:60px;left:300px;background:#eee;padding:4px}</style></head>
+<body>
+<div id="main" class="layout with_sidebar_open">
+  <div id="tree" style="float:left;width:150px">
+    <a href="#" title="A lire plus tard">À lire plus tard</a><br>
+    <a href="#" title="Playlist">Playlist</a>
+  </div>
+  <div id="reader_pane" style="margin-left:160px"></div>
+</div>
+<a class="btn btn-circle bg-white text-color btn-shadow flex" title="Article suivant (Raccourci clavier: J)" onclick="__log.push('next'); if (current < articles.length - 1) current++; render();"><span class="icon-move-articles-list"></span></a>
+<script>
+  const MODE = new URLSearchParams(location.search).get('mode') || 'menu';
+  window.__log = [];
+  const articles = [
+    { id: 101, starred: true, full: false, title: 'Article un' },
+    { id: 102, starred: false, full: false, title: 'Article deux' },
+    { id: 103, starred: true, full: false, title: 'Article trois' }
+  ];
+  let current = 0;
+  const SHORT = 'Résumé court du flux. ';
+  const LONG = 'Contenu complet de l\'article. '.repeat(80);
+  const cur = () => articles[current];
+
+  function render() {
+    const pane = document.getElementById('reader_pane');
+    pane.innerHTML = '';
+    articles.forEach((a, i) => {
+      const el = document.createElement('div');
+      el.id = 'article_' + a.id;
+      el.className = 'ar article article_subscribed article_card' + (i === current ? ' article_expanded article_current' : '');
+      el.setAttribute('data-aid', a.id);
+      el.setAttribute('data-fav', a.starred ? '1' : '0');
+      el.setAttribute('data-mobilized', a.full ? '1' : '0');
+      el.setAttribute('data-mobilizable', '1');
+      el.setAttribute('data-summaries', i === current ? JSON.stringify([{ added_on: '1', prompt_name: "My prompt", summary: '<ul><li>Point un du résumé stocké.</li><li>Point deux du résumé stocké, plus long que la version affichée.</li></ul><p>💡 Anecdote : une anecdote finale.</p>' }]) : 'null');
+      const star = a.starred
+        ? '<div class="article_footer_buttons star_img h3 icon-article_topbar_read_later_full icon-yellow" title="Supprimer de A lire plus tard (Raccourci clavier: F)"></div>'
+        : '<div class="article_footer_buttons star_img h3 icon-article_topbar_read_later" title="Ajouter à A lire plus tard (Raccourci clavier: F)"></div>';
+      el.innerHTML =
+        '<div class="article_full_contents"><div class="article_title"><a class="article_title_link" href="https://example.com/' + a.id + '">' + a.title + '</a></div>' +
+        '<div class="article_footer flex"><div class="article_footer_main_buttons">' + star +
+        '<div class="article_footer_buttons tags_img h3 icon-all-tags" title="Ajouter des étiquettes (Raccourci clavier: T)"></div>' +
+        '<div id="mobilize_button_' + a.id + '" class="article_footer_buttons h3 icon-article_topbar_mobilize_full text-primary" title="Charger tout le contenu (Raccourci clavier: W)"></div>' +
+        '<div class="article_footer_buttons h3 position-relative icon-article_topbar_text_to_speech' + (a.queued ? ' article_footer_buttons_active' : '') + '" title="Écouter avec la synthèse vocale" data-article-id="' + a.id + '" data-media-url=""></div>' +
+        '<div class="article_footer_buttons h3 icon-article_topbar_more_menu" id="famo_' + a.id + '"></div>' +
+        '</div></div>' +
+                (i === current ? '<div id="article_summaries_' + a.id + '" class="article_summaries"><div class="ai_summary_in_article"><div class="flex"><div class="h4 icon-custom-summary"></div><b>My prompt</b><a class="h4 icon-service_copy_url" title="Copier dans le presse-papier."></a><a class="h4 icon-delete-subscription" title="Supprimer le résumé"></a></div><div class="ai_summary_body"><ul><li>Point un affiché.</li></ul></div><div class="ai_summary_tools">Ce résumé est-il utile ? <a class="icon-thumb_up" title="Oui"></a><a class="icon-thumb_down" title="Non"></a> <a>Vous souhaitez ajouter un commentaire ?</a></div></div></div>' : '') +
+        '<div class="article_content">' + (i === current && a.full ? LONG : SHORT) + '</div></div>';
+      pane.appendChild(el);
+    });
+  }
+  function closeMenu() { const m = document.querySelector('.dropdown-menu'); if (m) { m.remove(); __log.push('menu:close'); } }
+  function mobilize(id) {
+    __log.push('mobilize:' + id);
+    setTimeout(() => { const a = articles.find(x => x.id === id); a.full = !a.full; render(); }, 600);
+  }
+  // Delegated handlers, like jQuery's $(document).on('click', selector, ...)
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (t.closest('.star_img')) { const a = cur(); a.starred = !a.starred; __log.push('star:' + a.id + ':' + a.starred); render(); return; }
+    if (t.closest('[id^="mobilize_button_"]')) { mobilize(cur().id); return; }
+    if (t.closest('.icon-article_topbar_text_to_speech')) { __log.push('listen:' + cur().id + ':' + (cur().full ? 'full' : 'short')); return; }
+    if (t.closest('[id^="famo_"]')) {
+      if (document.querySelector('.dropdown-menu')) { closeMenu(); return; }
+      __log.push('menu:open');
+      const m = document.createElement('div');
+      m.className = 'dropdown-menu show';
+      m.innerHTML = '<a class="dropdown-item" data-act="print">Imprimer</a>' +
+        (MODE === 'menu' && !cur().queued ? '<a class="dropdown-item" data-act="queue">Add to playlist with text-to-speech</a>' : '') +
+        '<a class="dropdown-item" data-act="share">Partager</a>';
+      document.body.appendChild(m);
+      return;
+    }
+    const item = t.closest('.dropdown-item');
+    if (item) {
+      document.querySelector('.dropdown-menu').remove();
+      if (item.dataset.act === 'queue') { __log.push('queue:' + cur().id + ':' + (cur().full ? 'full' : 'short')); cur().queued = true; render(); }
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.keyCode === 27) closeMenu();
+    if (e.keyCode === 74) { __log.push('key:j'); if (current < articles.length - 1) current++; render(); }
+    if (e.keyCode === 87) mobilize(cur().id);
+  });
+  render();
+</script>
+</body>
+</html>

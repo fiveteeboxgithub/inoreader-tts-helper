@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extName__",
+  "description": "__MSG_extDescription__",
+  "version": "0.3.2",
+  "default_locale": "en",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": ["storage", "scripting", "tts"],
+  "host_permissions": ["https://*.inoreader.com/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*.inoreader.com/*"],
+      "js": ["shared.js", "content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "__MSG_extName__",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "commands": {
+    "queue-article": {
+      "suggested_key": { "default": "Alt+Shift+Q" },
+      "description": "__MSG_cmdQueue__"
+    },
+    "play-article": {
+      "suggested_key": { "default": "Alt+Shift+L" },
+      "description": "__MSG_cmdPlay__"
+    },
+    "read-summary": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "__MSG_cmdSummary__"
+    }
+  }
+}
