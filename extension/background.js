@@ -4,6 +4,7 @@ importScripts('shared.js');
 const COMMAND_ACTIONS = {
   'queue-article': 'queue',
   'play-article': 'play',
+  'queue-translate': 'queueTranslate',
   'read-summary': 'summary'
 };
 

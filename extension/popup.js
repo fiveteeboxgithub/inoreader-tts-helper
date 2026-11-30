@@ -30,7 +30,7 @@ async function send(action) {
   }
 }
 
-for (const action of ['queue', 'play', 'summary']) {
+for (const action of ['queue', 'queueTranslate', 'play', 'summary']) {
   $(action).addEventListener('click', async () => {
     if (await send(action)) window.close();
   });

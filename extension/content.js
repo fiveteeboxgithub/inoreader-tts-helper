@@ -17,6 +17,7 @@
     listen: /listen|text[\s_-]*to[\s_-]*speech|\btts\b|[ée]couter|lecture vocale|synth[èe]se vocale|read aloud|voix haute|headphone|speaker/i,
     queue: /queue|playlist|file d.attente|ajouter [àa] la (file|liste)|liste d.?[ée]coute|liste de lecture|up next|play next|lire ensuite|[ée]couter ensuite|[ée]couter plus tard|listen later/i,
     readLater: /read later|lire plus tard/i,
+    translate: /translat|tradui/i,
     stopPause: /\b(pause|stop)\b|arr[êe]ter/i,
     star: /star(?!t)|favori|[ée]toile|read[\s_-]*later|lire plus tard/i,
     next: /next article|article suivant/i,
@@ -25,7 +26,7 @@
 
   const SEL_KEYS = {
     full: 'selFullContent', listen: 'selListen', queue: 'selQueue',
-    star: 'selStar', next: 'selNext'
+    star: 'selStar', next: 'selNext', translate: 'selTranslate'
   };
 
   const CLICKABLE_SEL = [
@@ -127,6 +128,7 @@
       case 'full': return RX.full.test(lab);
       case 'star': return RX.star.test(lab) && !RX.queue.test(lab) && !RX.listen.test(lab);
       case 'next': return RX.next.test(lab);
+      case 'translate': return RX.translate.test(lab);
       default: return false;
     }
   }
@@ -173,6 +175,7 @@
       full: [aid && `#mobilize_button_${aid}`, '[class*="icon-article_topbar_mobilize"]'],
       listen: ['[class*="icon-article_topbar_text_to_speech"]'],
       star: ['.star_img', '[class*="icon-article_topbar_read_later"]'],
+      translate: [aid && `#translate_button_${aid}`, '[class*="icon-article_topbar_translate"]'],
       more: [aid && `#famo_${aid}`, '.article_footer_buttons[class*="icon-article_topbar_more_menu"]', aid && `#amo_${aid}`]
     }[kind] || [];
     for (const sel of sels.filter(Boolean)) {
@@ -382,6 +385,55 @@
     return starState(getArticleScopes()).starred === true ? 'failed' : 'unstarred';
   }
 
+  /* ---------- Translation (Inoreader Pro "Translate article" button) ---------- */
+
+  function articleLang() {
+    const own = articleData('lang');
+    if (own) return own.toLowerCase();
+    for (const s of getArticleScopes()) {
+      const el = s.querySelector('[id^="article_full_contents_"][lang], .article_full_contents[lang]');
+      if (el) return el.getAttribute('lang').toLowerCase();
+    }
+    return '';
+  }
+
+  function contentSnapshot() {
+    const s = getArticleScopes()[0];
+    if (!s) return '';
+    const c = s.querySelector('.article_content') || s;
+    return (c.innerText || '').slice(0, 3000);
+  }
+
+  // Returns 'already' | 'same' | 'translated' | 'nobutton' | 'timeout'
+  async function ensureTranslated() {
+    const target = String(settings.translateTo || 'fr').toLowerCase().split('-')[0];
+    if (articleData('translated') === '1') return 'already';
+    const lang = articleLang().split('-')[0];
+    if (lang && lang === target) return 'same';
+    const btn = findControl('translate', getArticleScopes());
+    if (!btn) return 'nobutton';
+    const before = contentSnapshot();
+    btn.click();
+    const start = Date.now();
+    while (Date.now() - start < settings.translateTimeoutMs) {
+      await sleep(300);
+      if (articleData('translated') === '1') { await sleep(500); return 'translated'; }
+      const snap = contentSnapshot();
+      if (snap && snap !== before) {
+        // Wait until the translated text stops changing.
+        let last = snap;
+        for (let i = 0; i < 20; i++) {
+          await sleep(400);
+          const now = contentSnapshot();
+          if (now === last) break;
+          last = now;
+        }
+        return 'translated';
+      }
+    }
+    return 'timeout';
+  }
+
   /* ---------- Menus (the "…" menu of the article) ---------- */
 
   const MENU_SEL = '[role="menu"], [class*="menu" i], [class*="dropdown" i], [class*="popover" i], [class*="context" i], [class*="popup" i]';
@@ -469,7 +521,19 @@
         if (r === 'nochange') warnings.push(t('toastFullNotConfirmed'));
       }
 
-      const kind = action === 'queue' ? 'queue' : 'listen';
+      if (action === 'queueTranslate') {
+        toast(t('toastTranslating'), 'info', 0);
+        const r = await ensureTranslated();
+        if (r === 'translated') done.push(t('toastTranslated'));
+        else if (r === 'same' || r === 'already') done.push(t('toastNoTranslationNeeded'));
+        else {
+          // Stop here: an untranslated article in the queue is not what was asked.
+          toast(t(r === 'nobutton' ? 'toastNoTranslate' : 'toastTranslateTimeout'), 'error', 9000);
+          return { ok: false, error: 'translate-' + r };
+        }
+      }
+
+      const kind = action === 'play' ? 'listen' : 'queue';
       let btn = null;
       let deep = false;
       let already = false;
@@ -499,7 +563,7 @@
         else if (r === 'failed') warnings.push(t('toastUnstarFailed'));
       }
 
-      const next = action === 'queue' ? settings.nextAfterQueue : settings.nextAfterPlay;
+      const next = action === 'play' ? settings.nextAfterPlay : settings.nextAfterQueue;
       if (next) {
         await sleep(300);
         if (goNext()) done.push(t('toastNext'));
@@ -647,7 +711,7 @@
     const scopes = getArticleScopes();
     L.push('Article scopes: ' + (scopes.map((s) => describe(s) + ' (text ' + (s.innerText || '').length + ')').join(' || ') || 'NONE'));
     if (scopes[0]) {
-      L.push('Article data: ' + ['aid', 'fav', 'mobilized', 'mobilizable', 'summarizable', 'summaries', 'media-url']
+      L.push('Article data: ' + ['aid', 'fav', 'mobilized', 'mobilizable', 'lang', 'translated', 'translations', 'summarizable', 'summaries', 'media-url']
         .map((k) => k + '=' + scopes[0].getAttribute('data-' + k)).join(' '));
     }
     const ttsBtn = knownControl('listen', scopes);
@@ -668,7 +732,7 @@
     } else {
       L.push('(no "…" button found)');
     }
-    for (const kind of ['full', 'listen', 'queue', 'star', 'next']) {
+    for (const kind of ['full', 'listen', 'queue', 'star', 'next', 'translate']) {
       const el = findControl(kind, kind === 'star' ? scopes : [...scopes, document.body]);
       L.push(kind + ': ' + describe(el) + (el ? ' :: ' + short(labelOf(el)) : ''));
     }
@@ -746,6 +810,7 @@
     g.setAttribute('data-irt', where);
     g.append(
       makeButton('queue', 'btnQueue', 'btnQueueTitle'),
+      makeButton('queueTranslate', 'btnQueueTr', 'btnQueueTrTitle'),
       makeButton('play', 'btnPlay', 'btnPlayTitle')
     );
     if (where === 'float') g.append(makeButton('summary', 'btnSummary', 'btnSummaryTitle'));
@@ -754,15 +819,32 @@
 
   // Inline buttons go right after Inoreader's "Listen" button (else after the star),
   // never inside a link or button.
+  // One anchor per visible toolbar of the current article: Inoreader can show the same
+  // article in several places (list row, reading pane, sticky toolbar copy…).
+  function inlineAnchors(scopes) {
+    const out = [];
+    for (const s of scopes) {
+      const tts = [...s.querySelectorAll('[class*="icon-article_topbar_text_to_speech"]')].filter(isVisible);
+      if (tts.length) { out.push(...tts); continue; }
+      const other = findControl('star', [s]) || findControl('listen', [s]);
+      if (other) out.push(other);
+    }
+    return [...new Set(out)];
+  }
+
+  const hostOf = (anchor) => (anchor.parentElement && anchor.parentElement.closest('a, button')) || anchor;
+
   function injectInline(scopes) {
-    const groups = [...document.querySelectorAll('[data-irt="inline"]')];
-    if (groups.some((g) => isVisible(g) && scopes.some((s) => s.contains(g)))) return true;
-    const anchor = knownControl('listen', scopes) || findControl('star', scopes) || findControl('listen', scopes);
-    if (!anchor || !anchor.parentElement) return false;
-    groups.forEach((g) => g.remove());
-    const host = anchor.parentElement.closest('a, button') || anchor;
-    host.insertAdjacentElement('afterend', makeGroup('inline'));
-    return true;
+    const hosts = [...new Set(inlineAnchors(scopes).map(hostOf))];
+    // Drop groups that are no longer right after one of the toolbars.
+    document.querySelectorAll('[data-irt="inline"]').forEach((g) => {
+      if (!hosts.includes(g.previousElementSibling)) g.remove();
+    });
+    for (const h of hosts) {
+      const next = h.nextElementSibling;
+      if (!(next && next.matches('[data-irt="inline"]'))) h.insertAdjacentElement('afterend', makeGroup('inline'));
+    }
+    return hosts.length > 0;
   }
 
   function injectSummaryButton(scopes) {
@@ -819,7 +901,7 @@
   /* ---------- Wiring ---------- */
 
   function handle(action) {
-    if (action === 'queue' || action === 'play') return runArticleAction(action);
+    if (action === 'queue' || action === 'play' || action === 'queueTranslate') return runArticleAction(action);
     if (action === 'summary') return readSummary();
     if (action === 'diagnose') return diagnose().then((text) => ({ ok: true, text }));
     return Promise.resolve({ ok: false, error: 'unknownAction' });

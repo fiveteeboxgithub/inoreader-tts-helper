@@ -15,8 +15,8 @@
   const MODE = new URLSearchParams(location.search).get('mode') || 'menu';
   window.__log = [];
   const articles = [
-    { id: 101, starred: true, full: false, title: 'Article un' },
-    { id: 102, starred: false, full: false, title: 'Article deux' },
+    { id: 101, starred: true, full: false, lang: 'en', translated: false, title: 'Article un' },
+    { id: 102, starred: false, full: false, lang: 'fr', translated: false, title: 'Article deux' },
     { id: 103, starred: true, full: false, title: 'Article trois' }
   ];
   let current = 0;
@@ -35,20 +35,26 @@
       el.setAttribute('data-fav', a.starred ? '1' : '0');
       el.setAttribute('data-mobilized', a.full ? '1' : '0');
       el.setAttribute('data-mobilizable', '1');
+      el.setAttribute('data-lang', a.lang || 'fr');
+      el.setAttribute('data-translated', a.translated ? '1' : '0');
       el.setAttribute('data-summaries', i === current ? JSON.stringify([{ added_on: '1', prompt_name: "My prompt", summary: '<ul><li>Point un du résumé stocké.</li><li>Point deux du résumé stocké, plus long que la version affichée.</li></ul><p>💡 Anecdote : une anecdote finale.</p>' }]) : 'null');
       const star = a.starred
         ? '<div class="article_footer_buttons star_img h3 icon-article_topbar_read_later_full icon-yellow" title="Supprimer de A lire plus tard (Raccourci clavier: F)"></div>'
         : '<div class="article_footer_buttons star_img h3 icon-article_topbar_read_later" title="Ajouter à A lire plus tard (Raccourci clavier: F)"></div>';
-      el.innerHTML =
-        '<div class="article_full_contents"><div class="article_title"><a class="article_title_link" href="https://example.com/' + a.id + '">' + a.title + '</a></div>' +
-        '<div class="article_footer flex"><div class="article_footer_main_buttons">' + star +
+      const toolbar = '<div class="article_footer flex"><div class="article_footer_main_buttons">' + star +
         '<div class="article_footer_buttons tags_img h3 icon-all-tags" title="Ajouter des étiquettes (Raccourci clavier: T)"></div>' +
         '<div id="mobilize_button_' + a.id + '" class="article_footer_buttons h3 icon-article_topbar_mobilize_full text-primary" title="Charger tout le contenu (Raccourci clavier: W)"></div>' +
         '<div class="article_footer_buttons h3 position-relative icon-article_topbar_text_to_speech' + (a.queued ? ' article_footer_buttons_active' : '') + '" title="Écouter avec la synthèse vocale" data-article-id="' + a.id + '" data-media-url=""></div>' +
+        '<div id="translate_button_' + a.id + '" class="article_footer_buttons h3 icon-article_topbar_translate_article" title="Traduire l\'article (Raccourci clavier: Q)"></div>' +
         '<div class="article_footer_buttons h3 icon-article_topbar_more_menu" id="famo_' + a.id + '"></div>' +
-        '</div></div>' +
+        '</div></div>';
+      el.innerHTML =
+        '<div class="article_full_contents">' +
+        (i === current ? '<div class="article_footer_placeholder_top sticky_copy">' + toolbar.replace(/id="[^"]*"/g, '') + '</div>' : '') +
+        '<div class="article_title"><a class="article_title_link" href="https://example.com/' + a.id + '">' + a.title + '</a></div>' +
+        toolbar +
                 (i === current ? '<div id="article_summaries_' + a.id + '" class="article_summaries"><div class="ai_summary_in_article"><div class="flex"><div class="h4 icon-custom-summary"></div><b>My prompt</b><a class="h4 icon-service_copy_url" title="Copier dans le presse-papier."></a><a class="h4 icon-delete-subscription" title="Supprimer le résumé"></a></div><div class="ai_summary_body"><ul><li>Point un affiché.</li></ul></div><div class="ai_summary_tools">Ce résumé est-il utile ? <a class="icon-thumb_up" title="Oui"></a><a class="icon-thumb_down" title="Non"></a> <a>Vous souhaitez ajouter un commentaire ?</a></div></div></div>' : '') +
-        '<div class="article_content">' + (i === current && a.full ? LONG : SHORT) + '</div></div>';
+        '<div class="article_content">' + (a.translated ? '[FR] ' : '') + (i === current && a.full ? LONG : SHORT) + '</div></div>';
       pane.appendChild(el);
     });
   }
@@ -62,6 +68,11 @@
     const t = e.target;
     if (t.closest('.star_img')) { const a = cur(); a.starred = !a.starred; __log.push('star:' + a.id + ':' + a.starred); render(); return; }
     if (t.closest('[id^="mobilize_button_"]')) { mobilize(cur().id); return; }
+    if (t.closest('[id^="translate_button_"]')) {
+      const a = cur(); __log.push('translate:' + a.id);
+      setTimeout(() => { a.translated = true; render(); }, 800);
+      return;
+    }
     if (t.closest('.icon-article_topbar_text_to_speech')) { __log.push('listen:' + cur().id + ':' + (cur().full ? 'full' : 'short')); return; }
     if (t.closest('[id^="famo_"]')) {
       if (document.querySelector('.dropdown-menu')) { closeMenu(); return; }

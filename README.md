@@ -8,6 +8,7 @@ Extension Chrome (Manifest V3) pour Inoreader.
 | Action | Bouton | Raccourci par défaut |
 |---|---|---|
 | Charge le contenu complet, ajoute l'article à la file TTS d'Inoreader (« Add to playlist with text-to-speech »), retire « À lire plus tard », passe à l'article suivant | `+ File TTS` | `Alt+Shift+Q` (Mac : `Option+Shift+Q`) |
+| Pareil, mais traduit d'abord l'article en français avec le bouton « Traduire l'article » d'Inoreader s'il est dans une autre langue (rien n'est ajouté si la traduction échoue) | `+ File (FR)` | `Alt+Shift+T` |
 | Charge le contenu complet, lance la lecture TTS d'Inoreader, retire « À lire plus tard » | `▶ Écouter` | `Alt+Shift+L` |
 | Lit le résumé IA avec une voix de Chrome, sans le nom du prompt (rappuyer pour arrêter) | `▶ Résumé` | `Alt+Shift+S` |
 
@@ -61,6 +62,7 @@ python3 tools/gen_icons.py extension
 Adds buttons and keyboard shortcuts to Inoreader articles:
 
 - `Alt+Shift+Q`: load full content, add to Inoreader's text-to-speech playlist, remove from "Read later", go to the next article.
+- `Alt+Shift+T`: same as `Alt+Shift+Q`, but first translates the article into French with Inoreader's "Translate article" button when it is in another language.
 - `Alt+Shift+L`: load full content and listen now with Inoreader's TTS, remove from "Read later".
 - `Alt+Shift+S`: read the AI summary aloud with a Chrome voice (press again to stop).
 

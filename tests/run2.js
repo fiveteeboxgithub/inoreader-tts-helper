@@ -31,6 +31,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('D1 buttons right after TTS button in dialog', await groupInDialog());
   check('D1 French UI forced (Chrome in English)', /File TTS/.test(await page.$eval('[data-irt="inline"]', (g) => g.textContent)));
   check('D1 not inside card link', !(await page.$('.article_magazine a [data-irt]')));
+  check('D1 buttons also on the list item', !!(await page.$('.article_current [data-irt="inline"]')));
 
   // Queue: mobilize, menu item "Add to playlist with text-to-speech", unstar, next button
   await page.click('#article_dialog [data-irt-action="queue"]');

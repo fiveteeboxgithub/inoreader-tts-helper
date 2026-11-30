@@ -8,6 +8,7 @@
     button { display: block; width: 100%; margin: 0 0 6px; padding: 8px; border: 0; border-radius: 6px; font: inherit; cursor: pointer; color: #fff; background: #1a73e8; text-align: left; }
     button:hover { filter: brightness(0.92); }
     #play { background: #188038; }
+    #queueTranslate { background: #0b5394; }
     #summary { background: #8430ce; }
     #diagnose, #copy { background: #5f6368; }
     kbd { float: right; opacity: 0.85; font: 11px ui-monospace, monospace; }
@@ -21,6 +22,7 @@
 <body>
   <h1 data-i18n="extName"></h1>
   <button id="queue"><span data-i18n="popupQueue"></span><kbd data-cmd="queue-article"></kbd></button>
+  <button id="queueTranslate"><span data-i18n="popupQueueTranslate"></span><kbd data-cmd="queue-translate"></kbd></button>
   <button id="play"><span data-i18n="popupPlay"></span><kbd data-cmd="play-article"></kbd></button>
   <button id="summary"><span data-i18n="popupSummary"></span><kbd data-cmd="read-summary"></kbd></button>
   <button id="diagnose"><span data-i18n="popupDiagnose"></span></button>

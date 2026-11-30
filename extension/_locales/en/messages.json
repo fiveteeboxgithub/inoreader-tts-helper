@@ -8,6 +8,9 @@
   "cmdQueue": {
     "message": "Full article to TTS queue (unstar, next)"
   },
+  "cmdQueueTranslate": {
+    "message": "Full article translated to French, to TTS queue (unstar, next)"
+  },
   "cmdPlay": {
     "message": "Listen to full article now (unstar)"
   },
@@ -19,6 +22,12 @@
   },
   "btnQueueTitle": {
     "message": "Load full content, add to Inoreader's TTS queue, unstar, next article"
+  },
+  "btnQueueTr": {
+    "message": "+ Queue (FR)"
+  },
+  "btnQueueTrTitle": {
+    "message": "Load full content, translate it with Inoreader if it is not in French, add to the TTS queue, unstar, next article"
   },
   "btnPlay": {
     "message": "▶ Listen"
@@ -56,6 +65,21 @@
   "toastAlreadyQueued": {
     "message": "Already in the TTS queue"
   },
+  "toastTranslating": {
+    "message": "Translating…"
+  },
+  "toastTranslated": {
+    "message": "translated"
+  },
+  "toastNoTranslationNeeded": {
+    "message": "no translation needed"
+  },
+  "toastNoTranslate": {
+    "message": "\"Translate article\" button not found: nothing was queued."
+  },
+  "toastTranslateTimeout": {
+    "message": "Translation not confirmed: nothing was queued."
+  },
   "toastPlaying": {
     "message": "Playback started"
   },
@@ -88,6 +112,9 @@
   },
   "popupQueue": {
     "message": "Full article → TTS queue"
+  },
+  "popupQueueTranslate": {
+    "message": "Translated article → TTS queue"
   },
   "popupPlay": {
     "message": "Listen now"
@@ -133,6 +160,9 @@
   },
   "optNextPlay": {
     "message": "Go to the next article after \"Listen now\" (may stop playback)"
+  },
+  "optTranslateTo": {
+    "message": "Translation language (\"+ Queue (FR)\" mode)"
   },
   "optTimeout": {
     "message": "Max wait for full content (ms)"
@@ -214,6 +244,9 @@
   },
   "optSelNext": {
     "message": "\"Next article\" button"
+  },
+  "optSelTranslate": {
+    "message": "\"Translate article\" button"
   },
   "optSelSummary": {
     "message": "AI summary box"

@@ -106,6 +106,28 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('S7 already queued -> unstar anyway', eq(log, ['mobilize:101', 'menu:open', 'queue:101:full', 'star:101:false', 'menu:open', 'menu:close', 'star:101:false']), JSON.stringify(log));
   check('S7 toast', /Déjà dans la file TTS/.test(t7), JSON.stringify(t7));
 
+  // S8: buttons on both toolbars of the current article (normal + sticky copy)
+  await sw.evaluate(() => chrome.storage.sync.set({ nextAfterQueue: true }));
+  await page.goto('https://www.inoreader.com/article/x?mode=menu');
+  await page.waitForSelector('[data-irt="inline"]');
+  await sleep(1800);
+  const groupCount = await page.$$eval('.article_current [data-irt="inline"]', (g) => g.length);
+  check('S8 one group per toolbar (2)', groupCount === 2, String(groupCount));
+  check('S8 three buttons per group', (await page.$$eval('.article_current [data-irt="inline"]:first-of-type .irt-btn', (b) => b.length)) >= 3);
+
+  // S9: translated queue on an English article
+  await page.click('.article_current .article_footer:not(.sticky_copy *) [data-irt-action="queueTranslate"]');
+  await sleep(6000);
+  log = await getLog();
+  check('S9 translate then queue', eq(log, ['mobilize:101', 'translate:101', 'menu:open', 'queue:101:full', 'star:101:false', 'next']), JSON.stringify(log));
+  check('S9 toast', /traduit/.test(await page.$eval('#irt-toast', (t) => t.textContent)));
+
+  // S10: French article -> no translation
+  await send('queueTranslate');
+  await sleep(4000);
+  log = await getLog();
+  check('S10 French article not translated', eq(log.slice(6), ['mobilize:102', 'menu:open', 'queue:102:full', 'next']), JSON.stringify(log.slice(6)));
+
   console.log(results.join('\n'));
   console.log('page errors:', errors.length ? errors : 'none');
   await ctx.close();

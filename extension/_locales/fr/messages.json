@@ -8,6 +8,9 @@
   "cmdQueue": {
     "message": "Article complet dans la file TTS (retirer des favoris, suivant)"
   },
+  "cmdQueueTranslate": {
+    "message": "Article complet traduit en français dans la file TTS (retirer des favoris, suivant)"
+  },
   "cmdPlay": {
     "message": "Écouter l'article complet maintenant (retirer des favoris)"
   },
@@ -19,6 +22,12 @@
   },
   "btnQueueTitle": {
     "message": "Charger le contenu complet, ajouter à la file TTS d'Inoreader, retirer des favoris, article suivant"
+  },
+  "btnQueueTr": {
+    "message": "+ File (FR)"
+  },
+  "btnQueueTrTitle": {
+    "message": "Charger le contenu complet, le traduire avec Inoreader s'il n'est pas en français, ajouter à la file TTS, retirer des favoris, article suivant"
   },
   "btnPlay": {
     "message": "▶ Écouter"
@@ -56,6 +65,21 @@
   "toastAlreadyQueued": {
     "message": "Déjà dans la file TTS"
   },
+  "toastTranslating": {
+    "message": "Traduction en cours…"
+  },
+  "toastTranslated": {
+    "message": "traduit"
+  },
+  "toastNoTranslationNeeded": {
+    "message": "pas besoin de traduire"
+  },
+  "toastNoTranslate": {
+    "message": "Bouton « Traduire l'article » introuvable : rien n'a été ajouté."
+  },
+  "toastTranslateTimeout": {
+    "message": "Traduction non confirmée : rien n'a été ajouté."
+  },
   "toastPlaying": {
     "message": "Lecture lancée"
   },
@@ -88,6 +112,9 @@
   },
   "popupQueue": {
     "message": "Article complet → file TTS"
+  },
+  "popupQueueTranslate": {
+    "message": "Article traduit → file TTS"
   },
   "popupPlay": {
     "message": "Écouter maintenant"
@@ -133,6 +160,9 @@
   },
   "optNextPlay": {
     "message": "Passer à l'article suivant après « Écouter maintenant » (peut couper la lecture)"
+  },
+  "optTranslateTo": {
+    "message": "Langue de traduction (mode « + File (FR) »)"
   },
   "optTimeout": {
     "message": "Attente max du contenu complet (ms)"
@@ -214,6 +244,9 @@
   },
   "optSelNext": {
     "message": "Bouton « Article suivant »"
+  },
+  "optSelTranslate": {
+    "message": "Bouton « Traduire l'article »"
   },
   "optSelSummary": {
     "message": "Encadré du résumé IA"

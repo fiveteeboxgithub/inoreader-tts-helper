@@ -32,6 +32,8 @@
 .irt-btn:focus-visible { outline: 2px solid #fbbc04; outline-offset: 1px; }
 .irt-btn[data-irt-action="play"] { background: #188038; }
 .irt-btn[data-irt-action="play"]:hover { background: #0f5c27; }
+.irt-btn[data-irt-action="queueTranslate"] { background: #0b5394; }
+.irt-btn[data-irt-action="queueTranslate"]:hover { background: #073763; }
 .irt-btn[data-irt-action="summary"] { background: #8430ce; }
 .irt-btn[data-irt-action="summary"]:hover { background: #64209e; }
 

@@ -11,6 +11,10 @@ const IRT_DEFAULTS = {
   nextAfterPlay: false,       // go to the next article after "listen now" (may stop playback)
   fullContentTimeoutMs: 10000,
 
+  // "Queue translated" mode: translate with Inoreader's button when the article is in another language
+  translateTo: 'fr',
+  translateTimeoutMs: 20000,
+
   // Buttons on the page: auto | inline | floating | none
   buttonMode: 'auto',
 
@@ -30,6 +34,7 @@ const IRT_DEFAULTS = {
   selQueue: '',
   selStar: '',
   selNext: '',
+  selTranslate: '',
   selSummary: ''
 };
 
