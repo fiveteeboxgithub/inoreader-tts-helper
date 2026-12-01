@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Inoreader mock — saved pages, card list</title>
+<style>.article,.article_magazine{height:130px;border-bottom:1px solid #ccc}.article:first-child{height:150px}.saved-row-actions{display:flex;justify-content:flex-end}.dropdown-menu{position:absolute;top:80px;left:400px;background:#eee;padding:4px;display:none;z-index:20}.dropdown-menu.show{display:block}#article_dialog{position:fixed;top:0;right:0;width:600px;height:100%;background:#fff;z-index:10}</style></head>
+<body>
+<div id="reader_pane"></div>
+<div id="dialog_host"></div>
+<ul class="dropdown-menu scrollable" id="popup_more_menu"></ul>
+<script>
+  // Structure seen on https://www.inoreader.com/starred: every row is "article_expanded",
+  // none is current. The opened article is assumed to be the dialog of mock2.html.
+  window.__log = [];
+  const articles = [301, 302, 303].map((id) => ({ id, fav: true, full: false }));
+  let open = null;
+  let last = null;
+  // /all_articles: "magazine" cards, as on the real feed and search pages.
+  const FEED = location.pathname === '/all_articles';
+  const find = (id) => articles.find((a) => a.id === id);
+  const SHORT = 'Résumé court du flux. ';
+  const LONG = 'Contenu complet de l\'article. '.repeat(80);
+
+  const starButton = (a) => '<div id="article_read_later_btn_' + a.id + '" class="article_btns"><a href="javascript:void(0)"><span class="star_img icon-article_topbar_read_later_full" title="Lire plus tard"></span>★</a></div>';
+  // As on the real site, an opened card keeps "article article_current" after closing.
+  const feedRow = (a) =>
+    '<div id="article_' + a.id + '" class="ar article_magazine article_expanded' + (last === a.id ? ' article article_current' : '') + '" data-aid="' + a.id + '" data-fav="' + (a.fav ? 1 : 0) + '" data-mobilized="0" data-mobilizable="1">' +
+    '<div class="article_magazine_title_wrapper"><a class="article_magazine_title_link" href="https://example.com/' + a.id + '">Article ' + a.id + '</a>' +
+    '<p>' + SHORT + '</p><div class="article_magazine_footer flex"><div class="article_magazine_date">1m</div><div class="flex">' + starButton(a) + '</div></div></div></div>';
+
+  function renderList() {
+    document.getElementById('reader_pane').innerHTML = FEED ? articles.map(feedRow).join('') : articles.map((a) =>
+      '<div id="article_' + a.id + '" class="ar article article_card article_expanded" data-aid="' + a.id + '" data-fav="' + (a.fav ? 1 : 0) + '" data-mobilized="0" data-mobilizable="1">' +
+      '<div class="saved-row flex articles-inner"><div class="saved-row-text">' +
+      '<div class="saved-row-head"><a class="article_title_link" href="javascript:void(0)">Article ' + a.id + '</a></div>' +
+      '<div class="saved-row-foot"><div class="saved-row-actions article-footer">' +
+      starButton(a) +
+      '</div></div></div></div></div>').join('');
+  }
+  function renderDialog() {
+    const host = document.getElementById('dialog_host');
+    host.innerHTML = '';
+    if (open === null) return;
+    const a = find(open);
+    host.innerHTML = '<div id="article_dialog">' +
+      '<div id="article_full_contents_' + a.id + '" class="article_full_contents">' +
+      '<div class="article_footer">' +
+      '<div class="article_footer_buttons star_img ' + (a.fav ? 'icon-article_topbar_read_later_full icon-yellow" title="Supprimer de A lire plus tard"' : 'icon-article_topbar_read_later" title="Ajouter à A lire plus tard"') + '>★</div>' +
+      '<div id="mobilize_button_' + a.id + '" class="article_footer_buttons icon-article_topbar_mobilize_full" title="Charger tout le contenu">W</div>' +
+      '<div class="article_footer_buttons icon-article_topbar_text_to_speech" title="Écouter avec la synthèse vocale">♪</div>' +
+      '<div class="article_footer_buttons icon-article_topbar_more_menu" id="famo_' + a.id + '">…</div>' +
+      '</div><div id="article_contents_inner_' + a.id + '" class="article_content' + (a.full ? ' mobilized' : '') + '">' + (a.full ? LONG : SHORT) + '</div></div></div>';
+  }
+
+  // As on the real site: toggles, marks "mobilized" at once, fills the text later, reverts on error.
+  function mobilize(a) {
+    const btn = document.getElementById('mobilize_button_' + a.id);
+    const inner = document.getElementById('article_contents_inner_' + a.id);
+    __log.push((a.full ? 'unmobilize:' : 'mobilize:') + a.id);
+    btn.classList.add('loading');
+    inner.classList.toggle('mobilized', !a.full);
+    setTimeout(() => {
+      btn.classList.remove('loading');
+      if (window.__failFull) { inner.classList.remove('mobilized'); return; }
+      a.full = !a.full;
+      if (open === a.id) renderDialog();
+    }, window.__slowFull || 600);
+  }
+
+  const menu = document.getElementById('popup_more_menu');
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    const title = t.closest('.article_title_link, .article_magazine_title_link');
+    if (title) {
+      e.preventDefault();
+      const id = Number(title.closest('[data-aid]').dataset.aid);
+      __log.push('open:' + id);
+      if (!window.__brokenOpen) setTimeout(() => { open = last = id; renderList(); renderDialog(); }, 400);
+      return;
+    }
+    const a = find(open);
+    if (!a) return;
+    if (t.closest('#article_dialog .star_img')) { a.fav = !a.fav; __log.push('star:' + a.id + ':' + a.fav); renderList(); renderDialog(); return; }
+    if (t.closest('[id^="mobilize_button_"]')) { mobilize(a); return; }
+    if (t.closest('.icon-article_topbar_text_to_speech')) { __log.push('listen:' + a.id + ':' + (a.full ? 'full' : 'short')); return; }
+    if (t.closest('[id^="famo_"]')) {
+      if (menu.classList.toggle('show')) menu.innerHTML = '<li class="dropdown-item" data-i="0"><span>Add to playlist with text-to-speech</span></li>';
+      return;
+    }
+    if (t.closest('#popup_more_menu li')) { __log.push('queue:' + a.id + ':' + (a.full ? 'full' : 'short')); menu.classList.remove('show'); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.keyCode === 27) { __log.push('escape'); open = null; renderDialog(); }
+  });
+  renderList();
+</script>
+</body>
+</html>

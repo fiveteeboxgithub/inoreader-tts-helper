@@ -9,7 +9,7 @@ const IRT_DEFAULTS = {
   unstar: true,               // remove the star if the article is starred
   nextAfterQueue: true,       // go to the next article after "add to queue"
   nextAfterPlay: false,       // go to the next article after "listen now" (may stop playback)
-  fullContentTimeoutMs: 10000,
+  fullContentTimeoutMs: 20000,
 
   // "Queue translated" mode: translate with Inoreader's button when the article is in another language
   translateTo: 'fr',

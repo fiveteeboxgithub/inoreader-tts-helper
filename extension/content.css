@@ -7,6 +7,9 @@
   font: 500 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 .irt-inline { margin: 0 6px; }
+/* List rows: shown on hover (or keyboard focus), like Inoreader's own row actions. */
+.irt-row { margin-right: 8px; opacity: 0; pointer-events: none; }
+[id^="article_"]:hover .irt-row, .irt-row:focus-within { opacity: 1; pointer-events: auto; }
 .irt-summary { float: right; margin: 0 0 4px 8px; }
 .irt-float {
   position: fixed;

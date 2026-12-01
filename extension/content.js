@@ -220,6 +220,19 @@
     return uniq.filter((el) => !uniq.some((o) => o !== el && o.contains(el)));
   }
 
+  const ROW_ID = /^article_\d+$/;
+  const BODY_SEL = '.article_content, .article_full_contents, [id^="article_full_contents_"], [id^="article_contents_inner_"]';
+
+  // A row of a list whose article is not open: it only shows a title or an excerpt.
+  // Card lists (saved pages, feeds, search) still mark such rows "article_expanded",
+  // and keep "article_current" on them once the article is closed.
+  function isListRow(el) {
+    if (!ROW_ID.test(el.id)) return false;
+    const bar = el.querySelector('.saved-row-actions');
+    if (bar && isVisible(bar)) return true;
+    return !el.matches(BODY_SEL) && ![...el.querySelectorAll(BODY_SEL)].some(isVisible);
+  }
+
   function computeArticleScopes() {
     if (settings.selArticle) {
       try {
@@ -230,11 +243,11 @@
     // The opened article (dialog) first, then the current item of the list.
     const current = outermost([
       ...document.querySelectorAll('#article_dialog, .article_current, [class*="article_current"]')
-    ]).sort((a, b) => (b.id === 'article_dialog') - (a.id === 'article_dialog'));
+    ]).filter((el) => !isListRow(el)).sort((a, b) => (b.id === 'article_dialog') - (a.id === 'article_dialog'));
     if (current.length) return current;
     const expanded = outermost([
       ...document.querySelectorAll('.article_expanded, [class*="article_expanded"], .article_full_contents, [class*="article_full_contents"]')
-    ]);
+    ]).filter((el) => !isListRow(el));
     const best = mostVisible(expanded);
     return best ? [best] : [];
   }
@@ -268,7 +281,7 @@
     const single = key.length === 1;
     const upper = key.toUpperCase();
     const code = /^[a-z]$/i.test(key) ? 'Key' + upper : /^\d$/.test(key) ? 'Digit' + key : key;
-    const downCode = single ? upper.charCodeAt(0) : ({ Space: 32, Enter: 13, ArrowDown: 40, ArrowUp: 38 }[key] || 0);
+    const downCode = single ? upper.charCodeAt(0) : ({ Space: 32, Enter: 13, Escape: 27, ArrowDown: 40, ArrowUp: 38 }[key] || 0);
     const pressCode = single ? key.charCodeAt(0) : downCode;
     const base = { key, code, bubbles: true, cancelable: true, composed: true, view: window };
     target.dispatchEvent(new KeyboardEvent('keydown', { ...base, keyCode: downCode, which: downCode }));
@@ -317,10 +330,49 @@
     return pressKey(settings.keyFullContent);
   }
 
-  // Returns 'already' | 'loaded' | 'nochange'
+  // Real full-content state of the web app: class "mobilized" on #article_contents_inner_<id>
+  // (set as soon as the button is clicked, removed if loading fails) and "loading" on the button.
+  // The data-mobilized attribute is not updated. null when this markup is absent.
+  function mobilizeState() {
+    const aid = articleId(getArticleScopes());
+    const inner = aid && document.getElementById('article_contents_inner_' + aid);
+    if (!inner) return null;
+    const btn = document.getElementById('mobilize_button_' + aid);
+    return { btn, full: inner.classList.contains('mobilized'), loading: !!btn && btn.classList.contains('loading') };
+  }
+
+  // Returns 'already' | 'loaded' | 'failed'
+  async function ensureMobilized() {
+    const start = Date.now();
+    let clickedAt = 0;
+    while (Date.now() - start < settings.fullContentTimeoutMs) {
+      const st = mobilizeState();
+      if (!st) return 'failed';
+      if (!st.loading) {
+        if (st.full) {
+          if (!clickedAt) return 'already';
+          await sleep(500); // let Inoreader finish rendering
+          return 'loaded';
+        }
+        if (!clickedAt) {
+          const btn = st.btn || findControl('full', getArticleScopes());
+          if (!btn) return 'failed';
+          btn.click();
+          clickedAt = Date.now();
+        } else if (Date.now() - clickedAt > 1500) {
+          return 'failed';
+        }
+      }
+      await sleep(250);
+    }
+    return 'failed';
+  }
+
+  // Returns 'already' | 'loaded' | 'nochange' (not confirmed) | 'failed' (known not to be loaded)
   async function ensureFullContent() {
-    if (articleData('mobilized') === '1') return 'already';
     if (articleData('mobilizable') === '0') return 'nochange';
+    if (mobilizeState()) return ensureMobilized();
+    if (articleData('mobilized') === '1') return 'already';
     const btn = findControl('full', [...getArticleScopes(), document.body]);
     if (articleData('mobilized') == null && btn && isActiveControl(btn)) return 'already';
     const before = contentLength();
@@ -502,14 +554,51 @@
     return pressKey(settings.keyNext);
   }
 
+  /* ---------- List rows ---------- */
+
+  // Opens the article of a list row. True only once the current article is that row's one,
+  // so an action can never run on another article.
+  async function openRow(row) {
+    const aid = articleId([row]);
+    if (!aid) return false;
+    const isOpen = () => {
+      const s = getArticleScopes();
+      return s.length > 0 && articleId(s) === aid;
+    };
+    if (!isOpen()) {
+      const target = row.querySelector('.saved-row-head [class*="title" i], .saved-row-head a, a[class*="title_link" i]') || row;
+      for (const type of ['mousedown', 'mouseup']) {
+        target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window }));
+      }
+      target.click();
+    }
+    const start = Date.now();
+    while (Date.now() - start < 6000) {
+      if (isOpen()) {
+        await sleep(800); // let Inoreader finish rendering
+        return isOpen();
+      }
+      await sleep(200);
+    }
+    return false;
+  }
+
   /* ---------- Main actions ---------- */
 
-  async function runArticleAction(action) {
+  // `row`: list row whose button was clicked (the article is opened first).
+  async function runArticleAction(action, row) {
     if (busy) { toast(t('toastBusy'), 'warn'); return { ok: false, error: 'busy' }; }
     busy = true;
     const done = [];
     const warnings = [];
     try {
+      if (row) {
+        toast(t('toastOpening'), 'info', 0);
+        if (!(await openRow(row))) {
+          toast(t('toastOpenFailed'), 'error', 9000);
+          return { ok: false, error: 'openFailed' };
+        }
+      }
       if (!getArticleScopes().length) {
         toast(t('toastNoArticle'), 'error');
         return { ok: false, error: 'noArticle' };
@@ -518,6 +607,11 @@
       if (settings.loadFullContent) {
         toast(t('toastLoadingFull'), 'info', 0);
         const r = await ensureFullContent();
+        if (r === 'failed') {
+          // Stop here: queuing only the feed's excerpt is not what was asked.
+          toast(t('toastFullFailed'), 'error', 9000);
+          return { ok: false, error: 'fullContent' };
+        }
         if (r === 'nochange') warnings.push(t('toastFullNotConfirmed'));
       }
 
@@ -564,7 +658,13 @@
       }
 
       const next = action === 'play' ? settings.nextAfterPlay : settings.nextAfterQueue;
-      if (next) {
+      if (row) {
+        // Back to the list (Escape closes the article), except while listening: it could stop playback.
+        if (action !== 'play') {
+          await sleep(300);
+          pressKey('Escape');
+        }
+      } else if (next) {
         await sleep(300);
         if (goNext()) done.push(t('toastNext'));
       }
@@ -847,6 +947,26 @@
     return hosts.length > 0;
   }
 
+  // One group per closed list row, revealed on hover (see content.css).
+  function injectRows() {
+    for (const row of document.querySelectorAll('[id^="article_"]')) {
+      if (!ROW_ID.test(row.id)) continue;
+      const old = row.querySelector('[data-irt="row"]');
+      if (!isListRow(row)) { if (old) old.remove(); continue; }
+      if (old) continue;
+      const star = row.querySelector('[id^="article_read_later_btn_"]');
+      const bar = row.querySelector('.saved-row-actions') || (star && star.parentElement);
+      if (bar) bar.prepend(makeGroup('row'));
+    }
+  }
+
+  // The list row holding a row button, else null.
+  function rowOf(button) {
+    let el = button.closest('[data-irt="row"]');
+    while (el && !ROW_ID.test(el.id)) el = el.parentElement;
+    return el;
+  }
+
   function injectSummaryButton(scopes) {
     const box = findSummary(scopes, false);
     if (!box || box.querySelector('[data-irt="summary"]')) return;
@@ -867,7 +987,8 @@
   }
 
   function removeAllUI() {
-    document.querySelectorAll('[data-irt="inline"], [data-irt="summary"], [data-irt="float"]').forEach((g) => g.remove());
+    document.querySelectorAll('[data-irt="inline"], [data-irt="row"], [data-irt="summary"], [data-irt="float"]')
+      .forEach((g) => g.remove());
     floatEl = null;
   }
 
@@ -880,6 +1001,7 @@
         const unwanted = mode === 'none' || (g.dataset.irt === 'inline' && mode === 'floating');
         if (unwanted || !scopes.some((s) => s.contains(g))) g.remove();
       });
+      if (mode === 'auto' || mode === 'inline') injectRows();
       if (mode === 'none' || !scopes.length) { toggleFloating(false); return; }
       let inlineOk = false;
       if (mode === 'auto' || mode === 'inline') inlineOk = injectInline(scopes);
@@ -900,8 +1022,8 @@
 
   /* ---------- Wiring ---------- */
 
-  function handle(action) {
-    if (action === 'queue' || action === 'play' || action === 'queueTranslate') return runArticleAction(action);
+  function handle(action, row) {
+    if (action === 'queue' || action === 'play' || action === 'queueTranslate') return runArticleAction(action, row);
     if (action === 'summary') return readSummary();
     if (action === 'diagnose') return diagnose().then((text) => ({ ok: true, text }));
     return Promise.resolve({ ok: false, error: 'unknownAction' });
@@ -917,7 +1039,7 @@
     if (!b) return;
     e.preventDefault();
     e.stopPropagation();
-    handle(b.getAttribute('data-irt-action'));
+    handle(b.getAttribute('data-irt-action'), rowOf(b));
   }, true);
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {

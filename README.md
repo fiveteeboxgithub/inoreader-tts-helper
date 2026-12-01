@@ -12,6 +12,8 @@ Extension Chrome (Manifest V3) pour Inoreader.
 | Charge le contenu complet, lance la lecture TTS d'Inoreader, retire « À lire plus tard » | `▶ Écouter` | `Alt+Shift+L` |
 | Lit le résumé IA avec une voix de Chrome, sans le nom du prompt (rappuyer pour arrêter) | `▶ Résumé` | `Alt+Shift+S` |
 
+- Sur les listes en cartes (pages « Enregistré », fil d'actualité, recherche), les boutons `+ File TTS`, `+ File (FR)` et `▶ Écouter` apparaissent au survol de chaque ligne. L'article s'ouvre, le contenu complet se charge, l'action s'exécute, puis la liste revient (sauf avec `▶ Écouter`).
+- Inoreader réutilise l'audio créé la première fois pour un article : un article déjà ajouté avec son seul résumé garde cet audio court, même retiré puis rajouté.
 - Les raccourcis se changent dans `chrome://extensions/shortcuts`.
 - Les réglages (article suivant, voix, langue, sélecteurs CSS…) sont dans les options de l'extension.
 

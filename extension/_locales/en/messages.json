@@ -47,11 +47,20 @@
   "toastBusy": {
     "message": "Already running…"
   },
+  "toastOpening": {
+    "message": "Opening the article…"
+  },
+  "toastOpenFailed": {
+    "message": "The article did not open: nothing was done."
+  },
   "toastLoadingFull": {
     "message": "Loading full content…"
   },
   "toastFullNotConfirmed": {
     "message": "Full content not confirmed (maybe already loaded, or not available)."
+  },
+  "toastFullFailed": {
+    "message": "Full content not loaded: nothing was done."
   },
   "toastQueueNotFound": {
     "message": "\"Add to queue\" button not found. Open the extension popup → Diagnostic and send the result."

@@ -47,11 +47,20 @@
   "toastBusy": {
     "message": "Action déjà en cours…"
   },
+  "toastOpening": {
+    "message": "Ouverture de l'article…"
+  },
+  "toastOpenFailed": {
+    "message": "L'article ne s'est pas ouvert : rien n'a été fait."
+  },
   "toastLoadingFull": {
     "message": "Chargement du contenu complet…"
   },
   "toastFullNotConfirmed": {
     "message": "Contenu complet non confirmé (peut-être déjà chargé, ou indisponible)."
+  },
+  "toastFullFailed": {
+    "message": "Contenu complet non chargé : rien n'a été fait."
   },
   "toastQueueNotFound": {
     "message": "Bouton « Ajouter à la file » introuvable. Ouvre le popup de l'extension → Diagnostic et envoie le résultat."

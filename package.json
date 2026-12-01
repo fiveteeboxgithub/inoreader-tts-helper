@@ -1,10 +1,10 @@
 {
   "name": "inoreader-tts-helper",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Chrome extension for Inoreader: full article to the TTS playlist, unstar, next article, AI summary read aloud.",
   "scripts": {
-    "test": "node tests/run.js && node tests/run2.js"
+    "test": "node tests/run.js && node tests/run2.js && node tests/run3.js"
   },
   "devDependencies": {
     "playwright": "1.63.0"

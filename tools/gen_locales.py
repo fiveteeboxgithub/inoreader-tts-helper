@@ -22,8 +22,11 @@ M = {
 
  "toastNoArticle": ("No open article found.", "Aucun article ouvert trouvé."),
  "toastBusy": ("Already running…", "Action déjà en cours…"),
+ "toastOpening": ("Opening the article…", "Ouverture de l'article…"),
+ "toastOpenFailed": ("The article did not open: nothing was done.", "L'article ne s'est pas ouvert : rien n'a été fait."),
  "toastLoadingFull": ("Loading full content…", "Chargement du contenu complet…"),
  "toastFullNotConfirmed": ("Full content not confirmed (maybe already loaded, or not available).", "Contenu complet non confirmé (peut-être déjà chargé, ou indisponible)."),
+ "toastFullFailed": ("Full content not loaded: nothing was done.", "Contenu complet non chargé : rien n'a été fait."),
  "toastQueueNotFound": ("\"Add to queue\" button not found. Open the extension popup → Diagnostic and send the result.", "Bouton « Ajouter à la file » introuvable. Ouvre le popup de l'extension → Diagnostic et envoie le résultat."),
  "toastListenNotFound": ("\"Listen\" button not found. Open the extension popup → Diagnostic and send the result.", "Bouton « Écouter » introuvable. Ouvre le popup de l'extension → Diagnostic et envoie le résultat."),
  "toastQueued": ("Added to TTS queue", "Ajouté à la file TTS"),
