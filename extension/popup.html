@@ -21,6 +21,8 @@
     .rate button { display: inline-block; width: 28px; margin: 0; padding: 2px 0; text-align: center; background: #8430ce; }
     .rate b { display: inline-block; min-width: 48px; text-align: center; }
     #rateIno { font-size: 11px; color: #5f6368; margin: -4px 0 8px; }
+    .ttsctl { display: flex; gap: 6px; margin: 0 0 6px; }
+    .ttsctl button { margin: 0; padding: 5px; text-align: center; font-size: 16px; background: #8430ce; }
   </style>
 </head>
 <body>
@@ -29,6 +31,11 @@
   <button id="queueTranslate"><span data-i18n="popupQueueTranslate"></span><kbd data-cmd="queue-translate"></kbd></button>
   <button id="play"><span data-i18n="popupPlay"></span><kbd data-cmd="play-article"></kbd></button>
   <button id="summary"><span data-i18n="popupSummary"></span><kbd data-cmd="read-summary"></kbd></button>
+  <div class="ttsctl">
+    <button id="ttsPrev" type="button" data-i18n-title="ttsPrev">⏮&#xFE0E;</button>
+    <button id="ttsToggle" type="button" data-i18n-title="ttsPauseResume">⏯&#xFE0E;</button>
+    <button id="ttsNext" type="button" data-i18n-title="ttsNext">⏭&#xFE0E;</button>
+  </div>
   <div class="rate"><span data-i18n="popupRate"></span><span><button id="rateDown" type="button">−</button><b id="rateVal"></b><button id="rateUp" type="button">+</button></span></div>
   <p id="rateIno" data-i18n="popupRateIno"></p>
   <button id="diagnose"><span data-i18n="popupDiagnose"></span></button>

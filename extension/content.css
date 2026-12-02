@@ -21,6 +21,26 @@
   background: rgba(30, 34, 40, 0.92);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
 }
+/* AI summary reading: previous / pause-resume / next / stop. */
+.irt-ttsbar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 2147483000;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(30, 34, 40, 0.92);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+.irt-ttsbar .irt-btn { min-width: 18px; text-align: center; font-size: 15px; background: #8430ce; }
+.irt-ttsbar .irt-btn:hover { background: #64209e; }
+.irt-ttsbar .irt-count { padding: 0 4px; color: #fff; opacity: 0.85; font-variant-numeric: tabular-nums; }
+/* Sentence being read in the summary (yellow marker, readable on light and dark themes),
+   and sentence under the mouse: a click reads from there. */
+::highlight(irt-tts) { background-color: #fde68a; color: #1f2937; }
+::highlight(irt-tts-hover) { background-color: rgba(132, 48, 206, 0.18); text-decoration: underline; text-decoration-color: #8430ce; }
+[data-irt-hover] { cursor: pointer; }
 .irt-btn {
   all: unset;
   cursor: pointer;

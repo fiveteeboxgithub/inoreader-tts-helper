@@ -14,6 +14,8 @@ Extension Chrome (Manifest V3) pour Inoreader.
 
 - Sur les listes en cartes (pages « Enregistré », fil d'actualité, recherche), les boutons `+ File TTS`, `+ File (FR)` et `▶ Écouter` apparaissent au survol de chaque ligne. L'article s'ouvre, le contenu complet se charge, l'action s'exécute, puis la liste revient (sauf avec `▶ Écouter`).
 - Inoreader réutilise l'audio créé la première fois pour un article : un article déjà ajouté avec son seul résumé garde cet audio court, même retiré puis rajouté.
+- Pendant la lecture du résumé, une barre en bas de la page propose **⏮ phrase précédente**, **⏸/▶ pause / reprise** (la phrase reprend au début), **⏭ phrase suivante** et **■ arrêter**. Les trois premières sont aussi dans le popup, et en raccourcis à choisir dans `chrome://extensions/shortcuts` (aucune touche par défaut : Chrome en limite le nombre à 4).
+- La phrase lue est **surlignée en jaune** dans le résumé. Au survol, une phrase se souligne : un clic la lit, puis la suite (marche aussi en pause).
 - Vitesse du résumé : boutons **−/+** du popup, ou options de l'extension. Elle est multipliée par la vitesse du lecteur audio d'Inoreader (0.75× à 2×), sauf si la case est décochée. Un changement s'applique dès la phrase suivante.
 - Les raccourcis se changent dans `chrome://extensions/shortcuts`.
 - Les réglages (article suivant, voix, langue, sélecteurs CSS…) sont dans les options de l'extension.
@@ -67,6 +69,6 @@ Adds buttons and keyboard shortcuts to Inoreader articles:
 - `Alt+Shift+Q`: load full content, add to Inoreader's text-to-speech playlist, remove from "Read later", go to the next article.
 - `Alt+Shift+T`: same as `Alt+Shift+Q`, but first translates the article into French with Inoreader's "Translate article" button when it is in another language.
 - `Alt+Shift+L`: load full content and listen now with Inoreader's TTS, remove from "Read later".
-- `Alt+Shift+S`: read the AI summary aloud with a Chrome voice (press again to stop). Speed: −/+ in the popup or in the options, multiplied by the speed of Inoreader's audio player.
+- `Alt+Shift+S`: read the AI summary aloud with a Chrome voice (press again to stop). Speed: −/+ in the popup or in the options, multiplied by the speed of Inoreader's audio player. While reading, a bar at the bottom of the page offers previous sentence, pause / resume, next sentence and stop (also in the popup, and as shortcuts to assign in `chrome://extensions/shortcuts`). The sentence being read is highlighted in the summary; click a sentence to read from there.
 
 Install: `chrome://extensions` → Developer mode → Load unpacked → select the `extension` folder.

@@ -147,28 +147,26 @@ function irtFmtRate(rate) {
   return Math.round(Number(rate) * 100) / 100 + '×';
 }
 
-/* Splits a long text into short chunks: some Chrome voices stop on long utterances. */
-function irtChunk(text, max = 220) {
-  const sentences = String(text)
-    .replace(/\s+/g, ' ')
-    .trim()
-    .split(/(?<=[.!?…;:])\s+/);
-  const chunks = [];
-  let cur = '';
-  for (let s of sentences) {
+/* Splits a text into sentences, spoken one per utterance (pause, previous / next sentence).
+   Long sentences are cut: some Chrome voices stop on long utterances. */
+function irtSentences(text, max = 220) {
+  const parts = String(text).replace(/\s+/g, ' ').trim().split(/(?<=[.!?…])\s+/);
+  // Glue very short pieces ("M.", "1.") to the next one.
+  const merged = [];
+  for (const p of parts) {
+    if (merged.length && merged[merged.length - 1].length < 20) merged[merged.length - 1] += ' ' + p;
+    else merged.push(p);
+  }
+  const out = [];
+  for (let s of merged) {
     while (s.length > max) {
-      const cut = s.lastIndexOf(' ', max) > 40 ? s.lastIndexOf(' ', max) : max;
-      if (cur) { chunks.push(cur); cur = ''; }
-      chunks.push(s.slice(0, cut));
+      let cut = Math.max(s.lastIndexOf('; ', max), s.lastIndexOf(': ', max), s.lastIndexOf(', ', max)) + 1;
+      if (cut < 40) cut = s.lastIndexOf(' ', max);
+      if (cut < 40) cut = max;
+      out.push(s.slice(0, cut).trim());
       s = s.slice(cut).trim();
     }
-    if ((cur + ' ' + s).trim().length > max) {
-      if (cur) chunks.push(cur);
-      cur = s;
-    } else {
-      cur = (cur + ' ' + s).trim();
-    }
+    if (s) out.push(s);
   }
-  if (cur) chunks.push(cur);
-  return chunks.filter(Boolean);
+  return out.filter(Boolean);
 }

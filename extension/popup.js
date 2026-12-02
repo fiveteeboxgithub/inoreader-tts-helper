@@ -3,6 +3,10 @@ const $ = (id) => document.getElementById(id);
 
 function translatePage() {
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = irtT(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+    el.title = irtT(el.dataset.i18nTitle);
+    el.setAttribute('aria-label', el.title);
+  });
 }
 translatePage();
 irtLoadSettings().then((s) => irtInitLang(s.uiLang)).then(translatePage);
@@ -33,6 +37,19 @@ async function send(action) {
 for (const action of ['queue', 'queueTranslate', 'play', 'summary']) {
   $(action).addEventListener('click', async () => {
     if (await send(action)) window.close();
+  });
+}
+
+// AI summary reading: previous sentence, pause / resume (or start), next sentence. The popup stays open.
+for (const cmd of ['ttsPrev', 'ttsToggle', 'ttsNext']) {
+  $(cmd).addEventListener('click', async () => {
+    $('msg').textContent = '';
+    try {
+      const r = await chrome.runtime.sendMessage({ type: 'irt-tts-cmd', cmd });
+      if (r && r.error === 'notInoreader') showError('popupNotInoreader');
+    } catch (e) {
+      $('msg').textContent = String(e);
+    }
   });
 }
 

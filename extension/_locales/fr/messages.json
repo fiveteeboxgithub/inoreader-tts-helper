@@ -17,6 +17,33 @@
   "cmdSummary": {
     "message": "Lire le résumé IA (rappuyer pour arrêter)"
   },
+  "cmdTtsPrev": {
+    "message": "Résumé IA : phrase précédente"
+  },
+  "cmdTtsToggle": {
+    "message": "Résumé IA : pause / reprise (ou lancer)"
+  },
+  "cmdTtsNext": {
+    "message": "Résumé IA : phrase suivante"
+  },
+  "ttsPrev": {
+    "message": "Phrase précédente"
+  },
+  "ttsPause": {
+    "message": "Pause"
+  },
+  "ttsResume": {
+    "message": "Reprendre (reprend la phrase au début)"
+  },
+  "ttsPauseResume": {
+    "message": "Pause / reprise du résumé IA"
+  },
+  "ttsNext": {
+    "message": "Phrase suivante"
+  },
+  "ttsStop": {
+    "message": "Arrêter"
+  },
   "btnQueue": {
     "message": "+ File TTS"
   },
@@ -112,6 +139,9 @@
   },
   "toastSpeaking": {
     "message": "Lecture du résumé…"
+  },
+  "toastSpeakingHint": {
+    "message": "Clique sur une phrase pour lire à partir de là."
   },
   "toastStopped": {
     "message": "Lecture arrêtée"

@@ -780,7 +780,7 @@
     const lang = (langEl && langEl.getAttribute('lang')) || document.documentElement.lang || navigator.language;
     const r = await chrome.runtime.sendMessage({ type: 'irt-speak', text, lang, inoRate: inoreaderRate() });
     if (r && r.stopped) toast(t('toastStopped'), 'info');
-    else if (r && r.ok) toast(t('toastSpeaking') + (r.rate ? ' (' + irtFmtRate(r.rate) + ')' : ''), 'success');
+    else if (r && r.ok) toast(t('toastSpeaking') + (r.rate ? ' (' + irtFmtRate(r.rate) + ')' : '') + '\n' + t('toastSpeakingHint'), 'success');
     else toast(t('toastTtsError'), 'error');
     return r;
   }
@@ -852,6 +852,8 @@
     if (sum) L.push('summary text (page): ' + short(extractText(sum), 300));
     L.push('summary text (data-summaries): ' + (short(summaryFromData(), 300) || '—'));
     L.push('Inoreader player speed: ' + inoreaderRate() + ' | summary speed: ' + irtFmtRate(irtSpeechRate(settings, inoreaderRate())));
+    L.push('summary highlight: ' + (view ? view.ranges.filter(Boolean).length + '/' + view.ranges.length + ' sentences found in the page'
+      : ttsState && ttsState.state !== 'idle' ? 'sentences not found in the page' : 'not reading') + (HL ? '' : ' (no CSS Highlight API)'));
     const sumCands = [...document.querySelectorAll(SUMMARY_SEL)].filter((el) => isVisible(el) && !el.closest('[data-irt]'));
     L.push('summary candidates: ' + (sumCands.slice(0, 15).map((el) => describe(el) + '(' + (el.innerText || '').trim().length + ')').join(' , ') || 'none'));
 
@@ -997,6 +999,172 @@
     if (floatEl) floatEl.style.display = show ? '' : 'none';
   }
 
+  /* Control bar of the AI summary reading (bottom of the page), driven by the service worker. */
+  const TTS_ICONS = { ttsPrev: '⏮', ttsNext: '⏭', ttsStop: '■', pause: '⏸', resume: '▶' };
+  let ttsBar = null;
+
+  function iconButton(action, icon, titleKey) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'irt-btn';
+    b.textContent = icon + '︎'; // text glyph, not an emoji
+    b.title = t(titleKey);
+    b.setAttribute('aria-label', t(titleKey));
+    b.setAttribute('data-irt-action', action);
+    return b;
+  }
+
+  function showTtsBar(st) {
+    if (!st || st.state === 'idle') {
+      if (ttsBar) ttsBar.remove();
+      ttsBar = null;
+      return;
+    }
+    if (!ttsBar || !ttsBar.isConnected) {
+      ttsBar = document.createElement('div');
+      ttsBar.className = 'irt-group irt-ttsbar';
+      ttsBar.setAttribute('data-irt', 'ttsbar');
+      const count = document.createElement('span');
+      count.className = 'irt-count';
+      ttsBar.append(
+        iconButton('ttsPrev', TTS_ICONS.ttsPrev, 'ttsPrev'),
+        iconButton('ttsToggle', TTS_ICONS.pause, 'ttsPause'),
+        iconButton('ttsNext', TTS_ICONS.ttsNext, 'ttsNext'),
+        iconButton('ttsStop', TTS_ICONS.ttsStop, 'ttsStop'),
+        count
+      );
+      document.body.appendChild(ttsBar);
+    }
+    const paused = st.state === 'paused';
+    const toggle = ttsBar.querySelector('[data-irt-action="ttsToggle"]');
+    toggle.textContent = (paused ? TTS_ICONS.resume : TTS_ICONS.pause) + '︎';
+    toggle.title = t(paused ? 'ttsResume' : 'ttsPause');
+    toggle.setAttribute('aria-label', toggle.title);
+    ttsBar.querySelector('.irt-count').textContent = Math.min(st.index + 1, st.total) + '/' + st.total + ' · ' + irtFmtRate(st.rate);
+  }
+
+  /* Sentence being read, highlighted in the summary with the CSS Custom Highlight API
+     (Inoreader's DOM is left as is). A click on a sentence reads from there. */
+  const HL = typeof Highlight === 'function' && typeof CSS !== 'undefined' && !!CSS.highlights;
+  const WORD = /[\p{L}\p{N}]/u;
+  let ttsState = null; // last state sent by the service worker
+  let view = null;     // { el, key, ranges }: summary box and one Range per sentence (null if not found)
+  let shown = null;    // Range highlighted now
+  let hoverIndex = -1;
+
+  // Letters and digits only: the spoken text lost the emoji and got final dots, the page has other spaces.
+  function wordChars(s) {
+    let out = '';
+    for (const c of s) if (WORD.test(c)) out += c;
+    return out;
+  }
+
+  function buildView(el, sentences) {
+    let text = '';
+    const map = []; // for each code unit of `text`: [text node, start, end]
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.parentElement && n.parentElement.closest('[data-irt], button, svg, script, style')
+        ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)
+    });
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const s = n.data;
+      for (let i = 0; i < s.length;) {
+        const c = String.fromCodePoint(s.codePointAt(i));
+        if (WORD.test(c)) {
+          text += c;
+          for (let k = 0; k < c.length; k++) map.push([n, i, i + c.length]);
+        }
+        i += c.length;
+      }
+    }
+    let from = 0;
+    const ranges = sentences.map((sentence) => {
+      const w = wordChars(sentence);
+      const at = w ? text.indexOf(w, from) : -1;
+      if (at < 0) return null;
+      from = at + w.length;
+      const [startNode, startOff] = map[at];
+      const [endNode, , lastEnd] = map[at + w.length - 1];
+      let endOff = lastEnd;
+      while (endOff < endNode.data.length && /[.!?…:;,»")\]]/.test(endNode.data[endOff])) endOff++; // final punctuation
+      const r = document.createRange();
+      r.setStart(startNode, startOff);
+      r.setEnd(endNode, endOff);
+      return r;
+    });
+    return { el, key: sentences.join('\n'), ranges };
+  }
+
+  // Inoreader may redraw the summary: rebuild the ranges when their nodes left the page.
+  function currentView(st) {
+    const key = st.sentences.join('\n');
+    const alive = (r) => !r || (r.startContainer.isConnected && r.endContainer.isConnected);
+    if (view && view.key === key && view.el.isConnected && view.ranges.every(alive)) return view;
+    clearView();
+    const el = findSummary(getArticleScopes());
+    const v = el ? buildView(el, st.sentences) : null;
+    view = v && v.ranges.some(Boolean) ? v : null;
+    return view;
+  }
+
+  function clearView() {
+    if (view) view.el.removeAttribute('data-irt-hover');
+    view = null;
+    setHover(-1);
+  }
+
+  function setHighlight(name, range, priority = 0) {
+    if (!HL) return;
+    if (!range) { CSS.highlights.delete(name); return; }
+    const h = new Highlight(range);
+    h.priority = priority;
+    CSS.highlights.set(name, h);
+  }
+
+  function syncHighlight() {
+    const st = ttsState;
+    const v = st && st.state !== 'idle' && Array.isArray(st.sentences) ? currentView(st) : null;
+    if (!v) clearView();
+    const range = (v && v.ranges[st.index]) || null;
+    if (range !== shown) { shown = range; setHighlight('irt-tts', range, 1); }
+  }
+
+  function onTtsState(st) {
+    ttsState = st || null;
+    showTtsBar(st);
+    syncHighlight();
+  }
+
+  function sentenceAt(x, y) {
+    if (!view) return -1;
+    return view.ranges.findIndex((r) => r && [...r.getClientRects()]
+      .some((b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom));
+  }
+
+  function setHover(i) {
+    if (i === hoverIndex) return;
+    hoverIndex = i;
+    setHighlight('irt-tts-hover', view && i >= 0 ? view.ranges[i] : null);
+    if (view) view.el.toggleAttribute('data-irt-hover', i >= 0);
+  }
+
+  const inSummaryText = (e) => view && e.target.closest && view.el.contains(e.target) && !e.target.closest('a[href], button, [data-irt]');
+  let hoverFrame = 0;
+  document.addEventListener('mousemove', (e) => {
+    if (!view || hoverFrame) return;
+    hoverFrame = requestAnimationFrame(() => {
+      hoverFrame = 0;
+      setHover(inSummaryText(e) ? sentenceAt(e.clientX, e.clientY) : -1);
+    });
+  }, { passive: true });
+  document.addEventListener('click', (e) => {
+    if (e.button !== 0 || !inSummaryText(e)) return;
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed) return; // the user is selecting text
+    const i = sentenceAt(e.clientX, e.clientY);
+    if (i >= 0) chrome.runtime.sendMessage({ type: 'irt-tts-cmd', cmd: 'ttsGoto', index: i }).catch(() => {});
+  }, true);
+
   function removeAllUI() {
     document.querySelectorAll('[data-irt="inline"], [data-irt="row"], [data-irt="summary"], [data-irt="float"]')
       .forEach((g) => g.remove());
@@ -1018,6 +1186,7 @@
       if (mode === 'auto' || mode === 'inline') inlineOk = injectInline(scopes);
       injectSummaryButton(scopes);
       toggleFloating(mode === 'floating' || (mode === 'auto' && !inlineOk));
+      if (ttsState && ttsState.state !== 'idle') syncHighlight();
     } catch (e) {
       console.warn('[IRT] refreshUI', e);
     }
@@ -1036,6 +1205,7 @@
   function handle(action, row) {
     if (action === 'queue' || action === 'play' || action === 'queueTranslate') return runArticleAction(action, row);
     if (action === 'summary') return readSummary();
+    if (/^tts(Prev|Toggle|Next|Stop)$/.test(action)) return chrome.runtime.sendMessage({ type: 'irt-tts-cmd', cmd: action });
     if (action === 'diagnose') return diagnose().then((text) => ({ ok: true, text }));
     return Promise.resolve({ ok: false, error: 'unknownAction' });
   }
@@ -1054,6 +1224,7 @@
   }, true);
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (msg && msg.type === 'irt-tts') { onTtsState(msg); return false; }
     if (!msg || msg.type !== 'irt') return false;
     if (msg.action === 'diagnose') {
       diagnose().then(
@@ -1079,6 +1250,7 @@
     settings = s;
     await irtInitLang(settings.uiLang);
     refreshUI();
+    chrome.runtime.sendMessage({ type: 'irt-tts-get' }).then(onTtsState, () => {});
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     setInterval(refreshUI, 1500); // safety net when Inoreader swaps articles without visible mutations
   });

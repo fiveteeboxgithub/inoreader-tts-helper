@@ -79,49 +79,130 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   log = await getLog();
   check('S5 diag left no menu open', eq(log, ['menu:open', 'menu:close']), JSON.stringify(log));
 
-  // S6: summary
-  const spoken = await sw.evaluate(() => new Promise((resolve) => {
-    const out = [];
-    const orig = chrome.tts.speak;
-    chrome.tts.speak = (text) => out.push(text);
-    chrome.tts.isSpeaking = (cb) => cb(false);
-    irtSendToTab(null, { type: 'irt', action: 'summary' });
-    setTimeout(() => { chrome.tts.speak = orig; resolve(out); }, 1500);
-  }));
+  // S6: summary. Fake Chrome voice in the service worker: records the utterances;
+  // "end" is sent automatically (auto) or by the test.
+  const fake = (auto) => sw.evaluate((auto) => {
+    self.__real = self.__real || { speak: chrome.tts.speak, stop: chrome.tts.stop };
+    self.__said = [];
+    chrome.tts.speak = (text, o) => {
+      self.__said.push({ text, rate: o.rate, o });
+      if (auto) setTimeout(() => o.onEvent({ type: 'end' }), 20);
+    };
+    chrome.tts.stop = () => {};
+  }, auto);
+  const said = () => sw.evaluate(() => self.__said.map((u) => ({ text: u.text, rate: u.rate })));
+  await fake(true);
+  await send('summary');
+  await sleep(1500);
+  const spoken = (await said()).map((u) => u.text);
   const sp = spoken.join(' ');
-  check('S6 summary (longest source, no prompt name, no tools, no emoji)', /Point deux du résumé stocké/.test(sp) && /Anecdote/.test(sp) && !/My prompt|Copier|utile|commentaire|💡/.test(sp), JSON.stringify(spoken));
+  check('S6 summary (longest source, no prompt name, no tools, no emoji), one sentence per utterance', /Point deux du résumé stocké/.test(sp) && /Anecdote/.test(sp) && !/My prompt|Copier|utile|commentaire|💡/.test(sp)
+    && spoken.length === 3 && !(await page.$('[data-irt="ttsbar"]')), JSON.stringify(spoken));
 
   // S6b/c: summary speed = own speed × speed of Inoreader's player (kept in localStorage "ino-player")
-  const speakRates = (s) => sw.evaluate((s) => new Promise(async (resolve) => {
-    await chrome.storage.sync.set(s);
-    const rates = [];
-    const orig = chrome.tts.speak;
-    chrome.tts.speak = (text, o) => rates.push(o.rate);
-    chrome.tts.isSpeaking = (cb) => cb(false);
-    irtSendToTab(null, { type: 'irt', action: 'summary' });
-    setTimeout(() => { chrome.tts.speak = orig; resolve(rates); }, 1500);
-  }), s);
   await page.evaluate(() => localStorage.setItem('ino-player', JSON.stringify({ volume: 100, playbackRate: 1.5 })));
-  const rFollow = await speakRates({ ttsRate: 1.2, ttsFollowInoreader: true });
-  const rOwn = await speakRates({ ttsRate: 1.2, ttsFollowInoreader: false });
-  check('S6b summary speed: own × Inoreader player, or own only', eq([rFollow[0], rOwn[0]], [1.8, 1.2]), JSON.stringify([rFollow, rOwn]));
-  const live = await sw.evaluate(() => new Promise(async (resolve) => {
+  const firstRate = async (s) => {
+    await sw.evaluate((s) => chrome.storage.sync.set(s), s);
+    await fake(true);
+    await send('summary');
+    await sleep(1200);
+    return ((await said())[0] || {}).rate;
+  };
+  const rFollow = await firstRate({ ttsRate: 1.2, ttsFollowInoreader: true });
+  const rOwn = await firstRate({ ttsRate: 1.2, ttsFollowInoreader: false });
+  check('S6b summary speed: own × Inoreader player, or own only', eq([rFollow, rOwn], [1.8, 1.2]), JSON.stringify([rFollow, rOwn]));
+  await fake(false);
+  const live = await sw.evaluate(async () => {
     await chrome.storage.sync.set({ ttsRate: 1, ttsFollowInoreader: true });
-    const calls = [];
-    const orig = chrome.tts.speak;
-    chrome.tts.speak = (text, o) => calls.push(o);
-    chrome.tts.isSpeaking = (cb) => cb(false);
-    await speakToggle({ text: 'Une phrase assez longue pour remplir un morceau de texte. '.repeat(12), lang: 'fr', inoRate: 2 });
+    await speakToggle({ text: 'Une phrase assez longue pour remplir un morceau de texte. '.repeat(12), lang: 'fr', inoRate: 2 }, null);
     await chrome.storage.sync.set({ ttsRate: 1.5 });
     await new Promise((r) => setTimeout(r, 200));
-    calls[0].onEvent({ type: 'end' });
+    self.__said[0].o.onEvent({ type: 'end' });
     stopSpeaking();
-    chrome.tts.speak = orig;
-    resolve(calls.map((c) => c.rate));
-  }));
+    return self.__said.map((u) => u.rate);
+  });
   check('S6c speed changed while reading applies to the next sentence', eq(live, [2, 3]), JSON.stringify(live));
-  await sw.evaluate(() => chrome.storage.sync.set({ ttsRate: 1 }));
+
+  // S6d: previous / next sentence, pause / resume
+  await fake(false);
+  const nav = await sw.evaluate(async () => {
+    await chrome.storage.sync.set({ ttsRate: 1 });
+    const S = ['Première phrase du résumé de test.', 'Deuxième phrase du résumé de test.', 'Troisième phrase du résumé de test.'];
+    const states = [];
+    const step = async (cmd) => { const r = await ttsCommand(cmd, null); states.push(r.state + ':' + r.index); };
+    await speakToggle({ text: S.join(' '), lang: 'fr', inoRate: 1 }, null);
+    await step('ttsNext');
+    await step('ttsNext');
+    await step('ttsPrev');
+    await step('ttsToggle'); // pause
+    self.__said[0].o.onEvent({ type: 'end' }); // event of an old utterance: ignored
+    await step('ttsToggle'); // resume: the sentence starts again
+    self.__said[self.__said.length - 1].o.onEvent({ type: 'end' });
+    states.push(tts.state + ':' + tts.index);
+    await step('ttsNext'); // past the last sentence: end
+    return { said: self.__said.map((u) => S.indexOf(u.text) + 1), states };
+  });
+  check('S6d previous / next / pause / resume', eq(nav.said, [1, 2, 3, 2, 2, 3])
+    && eq(nav.states, ['speaking:1', 'speaking:2', 'speaking:1', 'paused:1', 'speaking:1', 'speaking:2', 'idle:3']), JSON.stringify(nav));
+
+  // S6e: control bar in the page
   await page.evaluate(() => localStorage.removeItem('ino-player'));
+  await fake(false);
+  await send('summary');
+  await page.waitForSelector('[data-irt="ttsbar"]', { timeout: 3000 });
+  const barText = () => page.$eval('[data-irt="ttsbar"] .irt-count', (c) => c.textContent);
+  const bar1 = await barText();
+  await page.click('[data-irt="ttsbar"] [data-irt-action="ttsNext"]');
+  await sleep(400);
+  const bar2 = await barText();
+  await page.click('[data-irt="ttsbar"] [data-irt-action="ttsToggle"]');
+  await sleep(400);
+  const pausedTitle = await page.$eval('[data-irt="ttsbar"] [data-irt-action="ttsToggle"]', (b) => b.title);
+  await page.click('[data-irt="ttsbar"] [data-irt-action="ttsStop"]');
+  await sleep(400);
+  const barGone = !(await page.$('[data-irt="ttsbar"]'));
+  const barSaid = (await said()).map((u) => u.text);
+  check('S6e control bar: counter, next, pause, stop', bar1 === '1/3 · 1×' && bar2 === '2/3 · 1×' && /Reprendre/.test(pausedTitle)
+    && barGone && barSaid.length === 2 && /Point deux/.test(barSaid[1]), JSON.stringify({ bar1, bar2, pausedTitle, barGone, barSaid }));
+
+  // S6f: sentence being read highlighted in the summary; hover underlines; a click (even paused) reads from there
+  await page.evaluate(() => {
+    document.querySelector('.ai_summary_body').innerHTML = '<ul><li>Point un du résumé stocké.</li>'
+      + '<li>Point deux du résumé stocké, plus long que la version affichée.</li></ul><p>💡 Anecdote : une anecdote finale.</p>';
+  });
+  await fake(false);
+  await send('summary');
+  await page.waitForSelector('[data-irt="ttsbar"]', { timeout: 3000 });
+  await sleep(300);
+  const hlText = (name) => page.evaluate((n) => { const h = CSS.highlights.get(n); return h ? [...h].map(String).join('|') : null; }, name);
+  const hl1 = await hlText('irt-tts');
+  await page.click('[data-irt="ttsbar"] [data-irt-action="ttsToggle"]'); // pause
+  await sleep(300);
+  const at = await page.evaluate(() => {
+    const t = [...document.querySelector('.ai_summary_body p').childNodes].find((n) => n.nodeType === 3);
+    const r = document.createRange();
+    r.setStart(t, t.data.indexOf('Anecdote'));
+    r.setEnd(t, t.data.indexOf('Anecdote') + 8);
+    const b = r.getBoundingClientRect();
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+  });
+  await page.mouse.move(at.x, at.y);
+  await sleep(300);
+  const hover = await hlText('irt-tts-hover');
+  const pointer = await page.$eval('.ai_summary_body', (el) => getComputedStyle(el).cursor);
+  await page.mouse.click(at.x, at.y);
+  await sleep(400);
+  const hl3 = await hlText('irt-tts');
+  const bar3 = await barText();
+  const last = (await said()).slice(-1)[0].text;
+  await page.screenshot({ path: path.join(__dirname, 'highlight.png') });
+  await page.click('[data-irt="ttsbar"] [data-irt-action="ttsStop"]');
+  await sleep(400);
+  const cleared = await page.evaluate(() => !CSS.highlights.has('irt-tts') && !CSS.highlights.has('irt-tts-hover'));
+  check('S6f highlight, hover, click on a sentence', hl1 === 'Point un du résumé stocké.' && hover === 'Anecdote : une anecdote finale.'
+    && pointer === 'pointer' && hl3 === 'Anecdote : une anecdote finale.' && bar3 === '3/3 · 1×' && last === 'Anecdote : une anecdote finale.' && cleared,
+  JSON.stringify({ hl1, hover, pointer, hl3, bar3, last, cleared }));
+  await sw.evaluate(() => { chrome.tts.speak = self.__real.speak; chrome.tts.stop = self.__real.stop; });
 
   // S7: same article queued twice -> "already in queue", still unstars (next disabled here)
   await sw.evaluate(() => chrome.storage.sync.set({ buttonMode: 'auto', nextAfterQueue: false }));

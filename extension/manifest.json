@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_extName__",
   "description": "__MSG_extDescription__",
-  "version": "0.6.0",
+  "version": "0.8.0",
   "default_locale": "en",
   "icons": {
     "16": "icons/icon16.png",
@@ -50,6 +50,9 @@
     "read-summary": {
       "suggested_key": { "default": "Alt+Shift+S" },
       "description": "__MSG_cmdSummary__"
-    }
+    },
+    "tts-prev": { "description": "__MSG_cmdTtsPrev__" },
+    "tts-toggle": { "description": "__MSG_cmdTtsToggle__" },
+    "tts-next": { "description": "__MSG_cmdTtsNext__" }
   }
 }

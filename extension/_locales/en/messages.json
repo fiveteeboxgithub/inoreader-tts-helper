@@ -17,6 +17,33 @@
   "cmdSummary": {
     "message": "Read AI summary aloud (press again to stop)"
   },
+  "cmdTtsPrev": {
+    "message": "AI summary: previous sentence"
+  },
+  "cmdTtsToggle": {
+    "message": "AI summary: pause / resume (or start)"
+  },
+  "cmdTtsNext": {
+    "message": "AI summary: next sentence"
+  },
+  "ttsPrev": {
+    "message": "Previous sentence"
+  },
+  "ttsPause": {
+    "message": "Pause"
+  },
+  "ttsResume": {
+    "message": "Resume (restarts the sentence)"
+  },
+  "ttsPauseResume": {
+    "message": "Pause / resume the AI summary"
+  },
+  "ttsNext": {
+    "message": "Next sentence"
+  },
+  "ttsStop": {
+    "message": "Stop"
+  },
   "btnQueue": {
     "message": "+ TTS queue"
   },
@@ -112,6 +139,9 @@
   },
   "toastSpeaking": {
     "message": "Reading the summary…"
+  },
+  "toastSpeakingHint": {
+    "message": "Click a sentence to read from there."
   },
   "toastStopped": {
     "message": "Reading stopped"

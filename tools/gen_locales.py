@@ -10,6 +10,16 @@ M = {
  "cmdQueueTranslate": ("Full article translated to French, to TTS queue (unstar, next)", "Article complet traduit en français dans la file TTS (retirer des favoris, suivant)"),
  "cmdPlay": ("Listen to full article now (unstar)", "Écouter l'article complet maintenant (retirer des favoris)"),
  "cmdSummary": ("Read AI summary aloud (press again to stop)", "Lire le résumé IA (rappuyer pour arrêter)"),
+ "cmdTtsPrev": ("AI summary: previous sentence", "Résumé IA : phrase précédente"),
+ "cmdTtsToggle": ("AI summary: pause / resume (or start)", "Résumé IA : pause / reprise (ou lancer)"),
+ "cmdTtsNext": ("AI summary: next sentence", "Résumé IA : phrase suivante"),
+
+ "ttsPrev": ("Previous sentence", "Phrase précédente"),
+ "ttsPause": ("Pause", "Pause"),
+ "ttsResume": ("Resume (restarts the sentence)", "Reprendre (reprend la phrase au début)"),
+ "ttsPauseResume": ("Pause / resume the AI summary", "Pause / reprise du résumé IA"),
+ "ttsNext": ("Next sentence", "Phrase suivante"),
+ "ttsStop": ("Stop", "Arrêter"),
 
  "btnQueue": ("+ TTS queue", "+ File TTS"),
  "btnQueueTitle": ("Load full content, add to Inoreader's TTS queue, unstar, next article", "Charger le contenu complet, ajouter à la file TTS d'Inoreader, retirer des favoris, article suivant"),
@@ -44,6 +54,7 @@ M = {
  "toastFocusInput": ("Leave the text field first.", "Sors d'abord du champ de saisie."),
  "toastNoSummary": ("No AI summary found in this article.", "Aucun résumé IA trouvé dans cet article."),
  "toastSpeaking": ("Reading the summary…", "Lecture du résumé…"),
+ "toastSpeakingHint": ("Click a sentence to read from there.", "Clique sur une phrase pour lire à partir de là."),
  "toastStopped": ("Reading stopped", "Lecture arrêtée"),
  "toastTtsError": ("Chrome text-to-speech failed.", "La synthèse vocale de Chrome a échoué."),
 
