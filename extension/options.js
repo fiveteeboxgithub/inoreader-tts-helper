@@ -68,7 +68,7 @@ $('reset').addEventListener('click', async () => {
 
 $('test').addEventListener('click', () => {
   const s = collect();
-  const opts = { rate: s.ttsRate || 1 };
+  const opts = { rate: irtSpeechRate(s, 1) };
   if (s.ttsVoice) opts.voiceName = s.ttsVoice;
   else opts.lang = navigator.language;
   chrome.tts.stop();

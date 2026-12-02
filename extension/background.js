@@ -31,18 +31,30 @@ function normLang(lang) {
 // than queuing them all at once with enqueue:true, which some voices ignore.
 let ttsSession = 0;
 let ttsQueue = [];
+let ttsOpts = {};
+let ttsSettings = { ...IRT_DEFAULTS };
+let ttsInoRate = 1;
 
-function speakNext(session, opts) {
+// A speed changed while reading (popup, options) applies from the next chunk on.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'sync') return;
+  for (const [key, c] of Object.entries(changes)) {
+    ttsSettings[key] = c.newValue === undefined ? IRT_DEFAULTS[key] : c.newValue;
+  }
+});
+
+function speakNext(session) {
   if (session !== ttsSession) return;
   const chunk = ttsQueue.shift();
   if (!chunk) return;
   chrome.tts.speak(chunk, {
-    ...opts,
+    ...ttsOpts,
+    rate: irtSpeechRate(ttsSettings, ttsInoRate),
     enqueue: false,
     onEvent: (e) => {
       if (session !== ttsSession) return;
-      if (e.type === 'end') speakNext(session, opts);
-      else if (e.type === 'error') { console.warn('[IRT] tts error', e.errorMessage); speakNext(session, opts); }
+      if (e.type === 'end') speakNext(session);
+      else if (e.type === 'error') { console.warn('[IRT] tts error', e.errorMessage); speakNext(session); }
       else if (e.type === 'interrupted' || e.type === 'cancelled') ttsQueue = [];
     }
   });
@@ -54,22 +66,24 @@ function stopSpeaking() {
   chrome.tts.stop();
 }
 
-async function speakToggle({ text, lang, force }) {
+// inoRate: speed of Inoreader's audio player, read by the content script.
+async function speakToggle({ text, lang, force, inoRate }) {
   if (((await isSpeaking()) || ttsQueue.length) && !force) {
     stopSpeaking();
     return { ok: true, stopped: true };
   }
-  const s = await irtLoadSettings();
+  ttsSettings = await irtLoadSettings();
   const chunks = irtChunk(text);
   if (!chunks.length) return { ok: false, error: 'empty' };
   stopSpeaking();
   const session = ttsSession;
-  const opts = { rate: Number(s.ttsRate) || 1 };
-  if (s.ttsVoice) opts.voiceName = s.ttsVoice;
-  else if (normLang(lang)) opts.lang = normLang(lang);
+  ttsInoRate = Number(inoRate) || 1;
+  ttsOpts = {};
+  if (ttsSettings.ttsVoice) ttsOpts.voiceName = ttsSettings.ttsVoice;
+  else if (normLang(lang)) ttsOpts.lang = normLang(lang);
   ttsQueue = chunks;
-  speakNext(session, opts);
-  return { ok: true, started: true, chunks: chunks.length };
+  speakNext(session);
+  return { ok: true, started: true, chunks: chunks.length, rate: irtSpeechRate(ttsSettings, ttsInoRate) };
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {

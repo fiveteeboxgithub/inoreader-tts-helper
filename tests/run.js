@@ -91,6 +91,38 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const sp = spoken.join(' ');
   check('S6 summary (longest source, no prompt name, no tools, no emoji)', /Point deux du résumé stocké/.test(sp) && /Anecdote/.test(sp) && !/My prompt|Copier|utile|commentaire|💡/.test(sp), JSON.stringify(spoken));
 
+  // S6b/c: summary speed = own speed × speed of Inoreader's player (kept in localStorage "ino-player")
+  const speakRates = (s) => sw.evaluate((s) => new Promise(async (resolve) => {
+    await chrome.storage.sync.set(s);
+    const rates = [];
+    const orig = chrome.tts.speak;
+    chrome.tts.speak = (text, o) => rates.push(o.rate);
+    chrome.tts.isSpeaking = (cb) => cb(false);
+    irtSendToTab(null, { type: 'irt', action: 'summary' });
+    setTimeout(() => { chrome.tts.speak = orig; resolve(rates); }, 1500);
+  }), s);
+  await page.evaluate(() => localStorage.setItem('ino-player', JSON.stringify({ volume: 100, playbackRate: 1.5 })));
+  const rFollow = await speakRates({ ttsRate: 1.2, ttsFollowInoreader: true });
+  const rOwn = await speakRates({ ttsRate: 1.2, ttsFollowInoreader: false });
+  check('S6b summary speed: own × Inoreader player, or own only', eq([rFollow[0], rOwn[0]], [1.8, 1.2]), JSON.stringify([rFollow, rOwn]));
+  const live = await sw.evaluate(() => new Promise(async (resolve) => {
+    await chrome.storage.sync.set({ ttsRate: 1, ttsFollowInoreader: true });
+    const calls = [];
+    const orig = chrome.tts.speak;
+    chrome.tts.speak = (text, o) => calls.push(o);
+    chrome.tts.isSpeaking = (cb) => cb(false);
+    await speakToggle({ text: 'Une phrase assez longue pour remplir un morceau de texte. '.repeat(12), lang: 'fr', inoRate: 2 });
+    await chrome.storage.sync.set({ ttsRate: 1.5 });
+    await new Promise((r) => setTimeout(r, 200));
+    calls[0].onEvent({ type: 'end' });
+    stopSpeaking();
+    chrome.tts.speak = orig;
+    resolve(calls.map((c) => c.rate));
+  }));
+  check('S6c speed changed while reading applies to the next sentence', eq(live, [2, 3]), JSON.stringify(live));
+  await sw.evaluate(() => chrome.storage.sync.set({ ttsRate: 1 }));
+  await page.evaluate(() => localStorage.removeItem('ino-player'));
+
   // S7: same article queued twice -> "already in queue", still unstars (next disabled here)
   await sw.evaluate(() => chrome.storage.sync.set({ buttonMode: 'auto', nextAfterQueue: false }));
   await page.goto('https://www.inoreader.com/article/x?mode=menu');

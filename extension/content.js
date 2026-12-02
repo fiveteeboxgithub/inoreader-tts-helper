@@ -759,6 +759,16 @@
     }
   }
 
+  // Speed chosen in Inoreader's audio player (0.75× to 2×), kept by Inoreader in localStorage.
+  function inoreaderRate() {
+    try {
+      const r = Number(JSON.parse(localStorage.getItem('ino-player') || '{}').playbackRate);
+      if (r >= 0.25 && r <= 4) return r;
+    } catch (e) { /* ignore */ }
+    const audio = document.getElementById('audio-element-big');
+    return audio && audio.playbackRate >= 0.25 && audio.playbackRate <= 4 ? audio.playbackRate : 1;
+  }
+
   async function readSummary() {
     const scopes = getArticleScopes();
     const box = findSummary(scopes);
@@ -768,9 +778,9 @@
     if (text.length < 20) { toast(t('toastNoSummary'), 'error'); return { ok: false, error: 'noSummary' }; }
     const langEl = (box || scopes[0] || document.documentElement).closest('[lang]');
     const lang = (langEl && langEl.getAttribute('lang')) || document.documentElement.lang || navigator.language;
-    const r = await chrome.runtime.sendMessage({ type: 'irt-speak', text, lang });
+    const r = await chrome.runtime.sendMessage({ type: 'irt-speak', text, lang, inoRate: inoreaderRate() });
     if (r && r.stopped) toast(t('toastStopped'), 'info');
-    else if (r && r.ok) toast(t('toastSpeaking'), 'success');
+    else if (r && r.ok) toast(t('toastSpeaking') + (r.rate ? ' (' + irtFmtRate(r.rate) + ')' : ''), 'success');
     else toast(t('toastTtsError'), 'error');
     return r;
   }
@@ -841,6 +851,7 @@
     L.push('summary: ' + describe(sum) + (sum ? ' (text ' + (sum.innerText || '').length + ')' : ''));
     if (sum) L.push('summary text (page): ' + short(extractText(sum), 300));
     L.push('summary text (data-summaries): ' + (short(summaryFromData(), 300) || '—'));
+    L.push('Inoreader player speed: ' + inoreaderRate() + ' | summary speed: ' + irtFmtRate(irtSpeechRate(settings, inoreaderRate())));
     const sumCands = [...document.querySelectorAll(SUMMARY_SEL)].filter((el) => isVisible(el) && !el.closest('[data-irt]'));
     L.push('summary candidates: ' + (sumCands.slice(0, 15).map((el) => describe(el) + '(' + (el.innerText || '').trim().length + ')').join(' , ') || 'none'));
 

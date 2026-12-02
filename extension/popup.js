@@ -36,6 +36,21 @@ for (const action of ['queue', 'queueTranslate', 'play', 'summary']) {
   });
 }
 
+// Speed of the AI summary: saved at once, applies to the reading in progress from its next sentence.
+let rate = 1;
+function showRate(s) {
+  $('rateVal').textContent = irtFmtRate(rate);
+  $('rateIno').style.display = s.ttsFollowInoreader ? 'block' : 'none';
+}
+irtLoadSettings().then((s) => { rate = Number(s.ttsRate) || 1; showRate(s); });
+for (const [id, step] of [['rateDown', -0.1], ['rateUp', 0.1]]) {
+  $(id).addEventListener('click', async () => {
+    rate = Math.min(4, Math.max(0.5, Math.round((rate + step) * 10) / 10));
+    await chrome.storage.sync.set({ ttsRate: rate });
+    showRate(await irtLoadSettings());
+  });
+}
+
 $('diagnose').addEventListener('click', async () => {
   const r = await send('diagnose');
   if (!r) return;

@@ -17,6 +17,10 @@
     .hint { font-size: 11px; color: #5f6368; display: none; }
     .links { display: flex; justify-content: space-between; margin-top: 8px; }
     .links a { color: #1a73e8; cursor: pointer; text-decoration: none; font-size: 12px; }
+    .rate { display: flex; justify-content: space-between; align-items: center; margin: 0 0 6px; }
+    .rate button { display: inline-block; width: 28px; margin: 0; padding: 2px 0; text-align: center; background: #8430ce; }
+    .rate b { display: inline-block; min-width: 48px; text-align: center; }
+    #rateIno { font-size: 11px; color: #5f6368; margin: -4px 0 8px; }
   </style>
 </head>
 <body>
@@ -25,6 +29,8 @@
   <button id="queueTranslate"><span data-i18n="popupQueueTranslate"></span><kbd data-cmd="queue-translate"></kbd></button>
   <button id="play"><span data-i18n="popupPlay"></span><kbd data-cmd="play-article"></kbd></button>
   <button id="summary"><span data-i18n="popupSummary"></span><kbd data-cmd="read-summary"></kbd></button>
+  <div class="rate"><span data-i18n="popupRate"></span><span><button id="rateDown" type="button">−</button><b id="rateVal"></b><button id="rateUp" type="button">+</button></span></div>
+  <p id="rateIno" data-i18n="popupRateIno"></p>
   <button id="diagnose"><span data-i18n="popupDiagnose"></span></button>
   <div id="msg"></div>
   <p class="hint" id="diag-hint" data-i18n="popupDiagHint"></p>

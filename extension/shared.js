@@ -25,7 +25,8 @@ const IRT_DEFAULTS = {
 
   // AI summary voice (Chrome TTS)
   ttsVoice: '',
-  ttsRate: 1.0,
+  ttsRate: 1.0,               // own speed (1 = normal)
+  ttsFollowInoreader: true,   // multiplied by the speed of Inoreader's audio player
 
   // Advanced: CSS selectors overriding the automatic detection (empty = automatic)
   selArticle: '',
@@ -133,6 +134,17 @@ async function irtPageInternals() {
     }
   });
   return (res && res.result) || '';
+}
+
+/* Speed of the AI summary voice: own speed, multiplied by the speed of Inoreader's player if wanted. */
+function irtSpeechRate(s, inoRate) {
+  const own = Number(s.ttsRate) || 1;
+  const ino = s.ttsFollowInoreader ? Number(inoRate) || 1 : 1;
+  return Math.min(4, Math.max(0.5, Math.round(own * ino * 100) / 100));
+}
+
+function irtFmtRate(rate) {
+  return Math.round(Number(rate) * 100) / 100 + '×';
 }
 
 /* Splits a long text into short chunks: some Chrome voices stop on long utterances. */

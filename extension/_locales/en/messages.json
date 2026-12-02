@@ -131,6 +131,12 @@
   "popupSummary": {
     "message": "Read AI summary"
   },
+  "popupRate": {
+    "message": "Summary speed"
+  },
+  "popupRateIno": {
+    "message": "Multiplied by the speed of Inoreader's player."
+  },
   "popupDiagnose": {
     "message": "Diagnostic"
   },
@@ -222,7 +228,13 @@
     "message": "Automatic (page language)"
   },
   "optRate": {
-    "message": "Speed"
+    "message": "Speed (1 = normal)"
+  },
+  "optFollowIno": {
+    "message": "Multiply by the speed of Inoreader's audio player (0.75× to 2×)"
+  },
+  "optRateHelp": {
+    "message": "Inoreader's voice is often faster than Chrome's at the same speed: raise the speed above to match it. Box ticked, the summary also follows the speed chosen in Inoreader's player. Also adjustable in the extension popup."
   },
   "optTest": {
     "message": "Test the voice"
