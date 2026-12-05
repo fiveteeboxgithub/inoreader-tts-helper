@@ -9,7 +9,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   const userDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'irt-profile-'));
   const ctx = await chromium.launchPersistentContext(userDir, {
-    channel: 'chromium',
+    channel: 'chromium', executablePath: process.env.IRT_CHROMIUM || undefined, // IRT_CHROMIUM: another Chromium if Playwright's is missing
     headless: true,
     args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--lang=fr']
   });
@@ -202,6 +202,45 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('S6f highlight, hover, click on a sentence', hl1 === 'Point un du résumé stocké.' && hover === 'Anecdote : une anecdote finale.'
     && pointer === 'pointer' && hl3 === 'Anecdote : une anecdote finale.' && bar3 === '3/3 · 1×' && last === 'Anecdote : une anecdote finale.' && cleared,
   JSON.stringify({ hl1, hover, pointer, hl3, bar3, last, cleared }));
+
+  // S6g: word by word (the fake voice sends word events), sentence lighter; then line, none and sentence modes
+  await fake(false);
+  await send('summary');
+  await page.waitForSelector('[data-irt="ttsbar"]', { timeout: 3000 });
+  await sleep(300);
+  const voice = (e) => sw.evaluate((e) => self.__said[self.__said.length - 1].o.onEvent(e), e);
+  const hlNode = (name) => page.evaluate((n) => { const h = CSS.highlights.get(n); return h ? [...h][0].startContainer.nodeName : null; }, name);
+  const setMode = async (m) => { await sw.evaluate((m) => chrome.storage.sync.set({ ttsHighlight: m }), m); await sleep(600); };
+  const g = {};
+  g.before = [await hlText('irt-tts'), await hlText('irt-tts-word')];
+  await voice({ type: 'word', charIndex: 12, length: 6 });
+  await sleep(200);
+  g.word1 = [await hlText('irt-tts-word'), await hlText('irt-tts-soft'), await hlText('irt-tts')];
+  await voice({ type: 'word', charIndex: 19, length: 0 }); // no length: the word is found in the text
+  await sleep(200);
+  g.word2 = await hlText('irt-tts-word');
+  await voice({ type: 'end' });
+  await sleep(300);
+  g.next = [await hlText('irt-tts-word'), await hlText('irt-tts-soft')];
+  await page.click('[data-irt="ttsbar"] [data-irt-action="ttsToggle"]'); // pause: full sentence
+  await sleep(300);
+  g.paused = [await hlText('irt-tts'), await hlText('irt-tts-soft')];
+  await setMode('line');
+  g.line = await hlNode('irt-tts');
+  await setMode('none');
+  g.none = [await hlText('irt-tts'), await hlText('irt-tts-soft'), await hlText('irt-tts-word')];
+  await setMode('sentence');
+  await page.click('[data-irt="ttsbar"] [data-irt-action="ttsToggle"]'); // resume
+  await sleep(300);
+  await voice({ type: 'word', charIndex: 6, length: 4 });
+  await sleep(200);
+  g.sentence = [await hlNode('irt-tts'), await hlText('irt-tts-word')];
+  await page.click('[data-irt="ttsbar"] [data-irt-action="ttsStop"]');
+  await setMode('word');
+  const S2 = 'Point deux du résumé stocké, plus long que la version affichée.';
+  check('S6g word by word, line, none, sentence modes', eq(g.before, ['Point un du résumé stocké.', null])
+    && eq(g.word1, ['résumé', 'Point un du résumé stocké.', null]) && g.word2 === 'stocké' && eq(g.next, [null, S2])
+    && eq(g.paused, [S2, null]) && g.line === 'LI' && eq(g.none, [null, null, null]) && eq(g.sentence, ['#text', null]), JSON.stringify(g));
   await sw.evaluate(() => { chrome.tts.speak = self.__real.speak; chrome.tts.stop = self.__real.stop; });
 
   // S7: same article queued twice -> "already in queue", still unstars (next disabled here)

@@ -60,6 +60,15 @@
   <label class="row"><span data-i18n="optRate"></span><input type="number" id="ttsRate" min="0.5" max="4" step="0.05"></label>
   <label><input type="checkbox" id="ttsFollowInoreader"> <span data-i18n="optFollowIno"></span></label>
   <p class="help" data-i18n="optRateHelp"></p>
+  <label class="row"><span data-i18n="optHighlight"></span>
+    <select id="ttsHighlight">
+      <option value="word" data-i18n="optHighlight_word"></option>
+      <option value="sentence" data-i18n="optHighlight_sentence"></option>
+      <option value="line" data-i18n="optHighlight_line"></option>
+      <option value="none" data-i18n="optHighlight_none"></option>
+    </select>
+  </label>
+  <p class="help" data-i18n="optHighlightHelp"></p>
   <button id="test" type="button" data-i18n="optTest"></button>
 
   <h2 data-i18n="optAdvanced"></h2>

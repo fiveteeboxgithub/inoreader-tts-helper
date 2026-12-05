@@ -8,7 +8,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
   const ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(require('os').tmpdir(), 'irt-profile-')), {
-    channel: 'chromium', headless: true,
+    channel: 'chromium', executablePath: process.env.IRT_CHROMIUM || undefined, // IRT_CHROMIUM: another Chromium if Playwright's is missing headless: true,
     args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--lang=en']
   });
   await ctx.route('https://www.inoreader.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: MOCK }));

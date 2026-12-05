@@ -266,6 +266,27 @@
   "optRateHelp": {
     "message": "Inoreader's voice is often faster than Chrome's at the same speed: raise the speed above to match it. Box ticked, the summary also follows the speed chosen in Inoreader's player. Also adjustable in the extension popup."
   },
+  "optVoiceWords": {
+    "message": " · word by word"
+  },
+  "optHighlight": {
+    "message": "Highlight while reading"
+  },
+  "optHighlight_word": {
+    "message": "Word by word, sentence lighter (if the voice allows it)"
+  },
+  "optHighlight_sentence": {
+    "message": "Sentence by sentence"
+  },
+  "optHighlight_line": {
+    "message": "Bullet or paragraph"
+  },
+  "optHighlight_none": {
+    "message": "None"
+  },
+  "optHighlightHelp": {
+    "message": "Word by word works only with voices that tell Chrome which word they say (marked \"word by word\" in the list). With the others, the sentence is highlighted."
+  },
   "optTest": {
     "message": "Test the voice"
   },

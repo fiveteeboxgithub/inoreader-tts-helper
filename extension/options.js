@@ -21,7 +21,9 @@ function fillVoices(selected) {
       .forEach((v) => {
         const o = document.createElement('option');
         o.value = v.voiceName;
-        o.textContent = `${v.voiceName} (${v.lang || '?'})${v.remote ? ' ☁' : ''}`;
+        // Voices that tell Chrome which word they say allow the word-by-word highlight.
+        const words = Array.isArray(v.eventTypes) && v.eventTypes.includes('word');
+        o.textContent = `${v.voiceName} (${v.lang || '?'})${v.remote ? ' ☁' : ''}${words ? irtT('optVoiceWords') : ''}`;
         sel.append(o);
       });
     sel.value = selected || '';

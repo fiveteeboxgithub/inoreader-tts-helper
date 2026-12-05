@@ -853,7 +853,8 @@
     L.push('summary text (data-summaries): ' + (short(summaryFromData(), 300) || '—'));
     L.push('Inoreader player speed: ' + inoreaderRate() + ' | summary speed: ' + irtFmtRate(irtSpeechRate(settings, inoreaderRate())));
     L.push('summary highlight: ' + (view ? view.ranges.filter(Boolean).length + '/' + view.ranges.length + ' sentences found in the page'
-      : ttsState && ttsState.state !== 'idle' ? 'sentences not found in the page' : 'not reading') + (HL ? '' : ' (no CSS Highlight API)'));
+      : ttsState && ttsState.state !== 'idle' ? 'sentences not found in the page' : 'not reading') + (HL ? '' : ' (no CSS Highlight API)')
+      + ' | mode ' + settings.ttsHighlight + (readingKey ? ' | voice word events: ' + (wordsSeen ? 'yes' : 'none yet') : ''));
     const sumCands = [...document.querySelectorAll(SUMMARY_SEL)].filter((el) => isVisible(el) && !el.closest('[data-irt]'));
     L.push('summary candidates: ' + (sumCands.slice(0, 15).map((el) => describe(el) + '(' + (el.innerText || '').trim().length + ')').join(' , ') || 'none'));
 
@@ -1043,13 +1044,18 @@
     ttsBar.querySelector('.irt-count').textContent = Math.min(st.index + 1, st.total) + '/' + st.total + ' · ' + irtFmtRate(st.rate);
   }
 
-  /* Sentence being read, highlighted in the summary with the CSS Custom Highlight API
-     (Inoreader's DOM is left as is). A click on a sentence reads from there. */
+  /* Reading highlighted in the summary with the CSS Custom Highlight API (Inoreader's DOM is left as is).
+     Modes (option ttsHighlight): word (word being said, its sentence lighter; only with voices that send
+     word events, else the sentence) | sentence | line (bullet or paragraph) | none.
+     A click on a sentence reads from there. */
   const HL = typeof Highlight === 'function' && typeof CSS !== 'undefined' && !!CSS.highlights;
   const WORD = /[\p{L}\p{N}]/u;
-  let ttsState = null; // last state sent by the service worker
-  let view = null;     // { el, key, ranges }: summary box and one Range per sentence (null if not found)
-  let shown = null;    // Range highlighted now
+  let ttsState = null;   // last state sent by the service worker
+  let view = null;       // { el, key, ranges, map, starts, sentences, lines } for the summary box (null if not found)
+  let shown = null;      // { name, range }: sentence or line highlighted now
+  let wordIndex = -1;    // sentence whose word is highlighted
+  let wordsSeen = false; // the voice sends word events (current reading)
+  let readingKey = '';
   let hoverIndex = -1;
 
   // Letters and digits only: the spoken text lost the emoji and got final dots, the page has other spaces.
@@ -1078,9 +1084,11 @@
       }
     }
     let from = 0;
+    const starts = []; // position of each sentence in `text` (-1 if not found)
     const ranges = sentences.map((sentence) => {
       const w = wordChars(sentence);
       const at = w ? text.indexOf(w, from) : -1;
+      starts.push(at);
       if (at < 0) return null;
       from = at + w.length;
       const [startNode, startOff] = map[at];
@@ -1092,7 +1100,38 @@
       r.setEnd(endNode, endOff);
       return r;
     });
-    return { el, key: sentences.join('\n'), ranges };
+    return { el, key: sentences.join('\n'), ranges, map, starts, sentences, lines: [] };
+  }
+
+  // Word said by the voice: `charIndex` / `length` in the spoken sentence, mapped through the letters and digits.
+  function wordRange(i, charIndex, length) {
+    const sentence = view && view.sentences[i];
+    if (!sentence || !(view.starts[i] >= 0) || !(charIndex >= 0) || charIndex >= sentence.length) return null;
+    const word = length > 0 ? sentence.substr(charIndex, length)
+      : (sentence.slice(charIndex).match(/^[\p{L}\p{N}\p{M}'’_-]+/u) || [''])[0];
+    const k = wordChars(sentence.slice(0, charIndex)).length;
+    const n = wordChars(word).length;
+    if (!n || k + n > wordChars(sentence).length) return null; // e.g. the final dot added to a bullet
+    const [startNode, startOff] = view.map[view.starts[i] + k];
+    const [endNode, , endOff] = view.map[view.starts[i] + k + n - 1];
+    const r = document.createRange();
+    r.setStart(startNode, startOff);
+    r.setEnd(endNode, endOff);
+    return r;
+  }
+
+  // Bullet or paragraph that holds sentence i.
+  function lineRange(i) {
+    const r = view.ranges[i];
+    if (!r) return null;
+    if (!view.lines[i]) {
+      const start = r.startContainer.parentElement;
+      const line = (start && start.closest('li, p, h1, h2, h3, h4, h5, h6')) || view.el;
+      const lr = document.createRange();
+      lr.selectNodeContents(view.el.contains(line) ? line : view.el);
+      view.lines[i] = lr;
+    }
+    return view.lines[i];
   }
 
   // Inoreader may redraw the summary: rebuild the ranges when their nodes left the page.
@@ -1125,14 +1164,38 @@
     const st = ttsState;
     const v = st && st.state !== 'idle' && Array.isArray(st.sentences) ? currentView(st) : null;
     if (!v) clearView();
-    const range = (v && v.ranges[st.index]) || null;
-    if (range !== shown) { shown = range; setHighlight('irt-tts', range, 1); }
+    const mode = settings.ttsHighlight;
+    const speaking = !!v && st.state === 'speaking';
+    const range = !v || mode === 'none' ? null : mode === 'line' ? lineRange(st.index) : v.ranges[st.index];
+    // Word mode: the sentence gets lighter once the voice has sent word events (paused: full sentence).
+    const name = mode === 'word' && wordsSeen && speaking ? 'irt-tts-soft' : 'irt-tts';
+    if (!range || !shown || shown.range !== range || shown.name !== name) {
+      if (shown) setHighlight(shown.name, null);
+      if (range) setHighlight(name, range, 1);
+      shown = range ? { name, range } : null;
+    }
+    if (wordIndex >= 0 && !(speaking && mode === 'word' && wordIndex === st.index)) {
+      wordIndex = -1;
+      setHighlight('irt-tts-word', null);
+    }
   }
 
   function onTtsState(st) {
     ttsState = st || null;
+    const key = st && Array.isArray(st.sentences) ? st.sentences.join('\n') : '';
+    if (key !== readingKey) { readingKey = key; wordsSeen = false; } // new summary: voice not known yet
     showTtsBar(st);
     syncHighlight();
+  }
+
+  function onTtsWord(m) {
+    const st = ttsState;
+    if (!st || st.state !== 'speaking' || m.index !== st.index || settings.ttsHighlight !== 'word' || !currentView(st)) return;
+    const r = wordRange(m.index, Number(m.charIndex), Number(m.length) || 0);
+    if (!r) return;
+    wordIndex = m.index;
+    setHighlight('irt-tts-word', r, 2);
+    if (!wordsSeen) { wordsSeen = true; syncHighlight(); }
   }
 
   function sentenceAt(x, y) {
@@ -1225,6 +1288,7 @@
 
   chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (msg && msg.type === 'irt-tts') { onTtsState(msg); return false; }
+    if (msg && msg.type === 'irt-tts-word') { onTtsWord(msg); return false; }
     if (!msg || msg.type !== 'irt') return false;
     if (msg.action === 'diagnose') {
       diagnose().then(

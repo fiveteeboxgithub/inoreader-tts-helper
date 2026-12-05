@@ -266,6 +266,27 @@
   "optRateHelp": {
     "message": "La voix d'Inoreader est souvent plus rapide que celle de Chrome à vitesse égale : augmente la vitesse ci-dessus pour l'égaler. Case cochée, le résumé suit aussi la vitesse choisie dans le lecteur d'Inoreader. Réglable aussi dans le popup de l'extension."
   },
+  "optVoiceWords": {
+    "message": " · mot à mot"
+  },
+  "optHighlight": {
+    "message": "Surlignage pendant la lecture"
+  },
+  "optHighlight_word": {
+    "message": "Mot par mot, phrase en clair (si la voix le permet)"
+  },
+  "optHighlight_sentence": {
+    "message": "Phrase par phrase"
+  },
+  "optHighlight_line": {
+    "message": "Puce ou paragraphe"
+  },
+  "optHighlight_none": {
+    "message": "Aucun"
+  },
+  "optHighlightHelp": {
+    "message": "Le mot par mot ne marche qu'avec les voix qui indiquent à Chrome le mot prononcé (marquées « mot à mot » dans la liste). Avec les autres, c'est la phrase qui est surlignée."
+  },
   "optTest": {
     "message": "Tester la voix"
   },

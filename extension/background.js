@@ -84,7 +84,12 @@ function speakCurrent() {
     enqueue: false,
     onEvent: (e) => {
       if (session !== tts.session) return;
-      if (e.type === 'end' || e.type === 'error') {
+      if (e.type === 'word') {
+        // Word-by-word highlight in the page: only voices that send word events (see the options).
+        if (tts.tabId != null && tts.settings.ttsHighlight === 'word') {
+          chrome.tabs.sendMessage(tts.tabId, { type: 'irt-tts-word', index: tts.index, charIndex: e.charIndex, length: e.length || 0 }).catch(() => {});
+        }
+      } else if (e.type === 'end' || e.type === 'error') {
         if (e.type === 'error') console.warn('[IRT] tts error', e.errorMessage);
         tts.index++;
         speakCurrent();

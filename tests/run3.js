@@ -10,7 +10,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   const userDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'irt-profile-'));
   const ctx = await chromium.launchPersistentContext(userDir, {
-    channel: 'chromium',
+    channel: 'chromium', executablePath: process.env.IRT_CHROMIUM || undefined, // IRT_CHROMIUM: another Chromium if Playwright's is missing
     headless: true,
     args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, '--lang=fr']
   });

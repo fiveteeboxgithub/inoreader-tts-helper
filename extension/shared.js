@@ -27,6 +27,7 @@ const IRT_DEFAULTS = {
   ttsVoice: '',
   ttsRate: 1.0,               // own speed (1 = normal)
   ttsFollowInoreader: true,   // multiplied by the speed of Inoreader's audio player
+  ttsHighlight: 'word',       // word (with the sentence lighter) | sentence | line (bullet / paragraph) | none
 
   // Advanced: CSS selectors overriding the automatic detection (empty = automatic)
   selArticle: '',
